@@ -1,0 +1,35 @@
+{
+  "name": "heads-up-harry-2",
+  "version": "2.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Heads Up Harry: a creepy animatronic voice assistant for Raspberry Pi",
+  "main": "harry.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node harry.js",
+    "chat": "node tools/chat.js",
+    "voice-test": "node tools/voice-test.js",
+    "test": "node --test test/",
+    "simulate": "node tools/simulate.js",
+    "postinstall": "node scripts/patch-leds.js"
+  },
+  "dependencies": {
+    "@google/genai": "~2.32.0",
+    "dotenv": "^18.0.10",
+    "mic": "^2.1.2",
+    "node-llama-cpp": "^3.22.4",
+    "node-schedule": "^2.1.2",
+    "onnxruntime-node": "1.20.1",
+    "sherpa-onnx-node": "1.13.8",
+    "wyze-node": "2.12.2"
+  },
+  "optionalDependencies": {
+    "i2c-bus": "^5.2.3",
+    "onoff": "^6.0.3",
+    "rpi-ws281x-native": "^1.0.4"
+  }
+}

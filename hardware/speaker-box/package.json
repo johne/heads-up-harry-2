@@ -1,0 +1,11 @@
+{
+  "name": "harry-speaker-box",
+  "private": true,
+  "license": "MIT",
+  "description": "3D-printed speaker box for Harry's torso (JSCAD -> STL)",
+  "scripts": { "build": "node box.js" },
+  "dependencies": {
+    "@jscad/modeling": "2.13.0",
+    "@jscad/stl-serializer": "2.1.23"
+  }
+}

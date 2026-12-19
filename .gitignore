@@ -1,0 +1,13 @@
+node_modules/
+models/
+data/
+
+# Secrets and personal settings: never push these.
+.env*
+!.env.example
+config.local.*
+!config.local.example.json
+deploy.local*
+
+.DS_Store
+*.log

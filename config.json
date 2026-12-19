@@ -1,0 +1,176 @@
+{
+  "name": "Harry",
+
+  "audio": {
+    "micDevice": "plughw:CARD=PRO,DEV=0",
+    "_micDevice": "Cards by name, not number (numbers can change after a reboot). NEEWER UM04 PRO = PRO, KT USB Audio (feeds the amp) = Audio. List them with: arecord -l / aplay -l",
+    "speakerDevice": "plughw:CARD=Audio,DEV=0",
+    "_speakerDevice": "plughw:CARD=Audio,DEV=0 = the KT USB sound card, through the ground loop isolator to the TPA3116 amp. pipewire = the Pi's default output (the paired Bluetooth speaker, when it's connected).",
+    "micSampleRate": 16000,
+    "micGain": 2,
+    "_micGain": "Software boost for a quiet mic on the Pi (2 = twice as loud; ignored on the Mac). Use tools/wake-test.js to pick it.",
+    "volumeCard": "Audio",
+    "volumeControl": "Headphone",
+    "_volumeControl": "Mixer control for Harry's volume. List them on the Pi with: amixer -c Audio scontrols",
+    "playbackRatio": 0.68,
+    "_playbackRatio": "Speech is played slower than it was generated, which lowers the pitch. 1.0 = normal (the plain model). Harry's old deep voice was 0.68 with lengthScale 1.18; hoh used 0.8186 (18050 Hz playback of 22050 Hz audio). Compare depths at the same pace with: node tools/voice-test.js --pitch 0.72,0.68,0.64"
+  },
+
+  "wake": {
+    "phrases": ["hey harry"],
+    "threshold": 0.25,
+    "boost": 1.5,
+    "_tuning": "Lower threshold or higher boost = wakes more easily (and more false wakes).",
+    "backup": true,
+    "_backup": "Also wake when the main speech recognizer hears something like \"hey Harry\" at the start of what was said (catches what the wake-word spotter misses; uses a little more CPU). false = spotter only.",
+    "backupMaxSec": 6
+  },
+
+  "listen": {
+    "noSpeechTimeoutMs": 7000,
+    "endOfSpeechSilenceSec": 0.8,
+    "maxUtteranceSec": 15,
+    "preRollSec": 0.6
+  },
+
+  "voice": {
+    "engine": "mimic3",
+    "dir": "models/mimic3-vctk_low",
+    "speaker": "p311",
+    "lengthScale": 1.18,
+    "noiseScale": 0.333,
+    "noiseScaleW": 0.333,
+    "effects": {},
+    "sentencePauseMs": 400,
+    "commaPauseMs": 200,
+    "wordPauseMs": 60,
+    "_wordPauseMs": "Small gap between words, so they don't run together (Mimic3 voice only). Higher = more deliberate (120 is slow, 200 very slow), 0 = off.",
+    "_pauses": "Silence after each sentence and after commas, semicolons and colons, so he doesn't rush from one phrase to the next. 0 = none.",
+    "_voice": "Harry's original Mimic3 voice, deep (with audio.playbackRatio 0.68). Plain Mimic3: lengthScale 1.2 with playbackRatio 1.0. HAL 9000: engine 'sherpa', model 'vits-piper-hal-9000', speaker 0, lengthScale 1.0, noiseScale 0.667, noiseScaleW 0.8, playbackRatio 1.0. Other Piper voices: model 'vits-piper-en_US-joe-medium', speaker 0, lengthScale 1.0. Effects: {\"tremolo\": true, \"echo\": true, \"crush\": true} or with settings; see src/speech/effects.js."
+  },
+
+  "brain": {
+    "geminiModels": ["auto:flash-lite", "auto:flash"],
+    "_geminiModels": "Tried in order. 'auto:flash-lite' picks the newest model whose name contains 'flash-lite'. You can also put an exact model name here.",
+    "localModel": "models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "followUpSeconds": 15,
+    "maxToolRounds": 3
+  },
+
+  "location": {
+    "name": null,
+    "latitude": null,
+    "longitude": null,
+    "units": "fahrenheit",
+    "_note": "For weather. Set name (e.g. 'Denver, CO') or latitude/longitude in config.local.json, which stays off GitHub."
+  },
+
+  "wyze": {
+    "protected": ["Harry"],
+    "_protected": "Plugs Harry must never switch, on or off. 'Harry' is the plug that powers him.",
+    "neverOff": [],
+    "_neverOff": "Plugs Harry may turn on but never off, such as a 3D printer. Put your own in config.local.json.",
+    "allowed": [],
+    "_allowed": "If not empty, Harry may only switch these plugs (Wyze app names).",
+    "groups": {
+      "_groups": "One name for several plugs, switched together, e.g. \"Holiday lights\": [\"Front lights\", \"Back lights\"]. Names as in the Wyze app. Put your own in config.local.json."
+    },
+    "cacheSeconds": 300
+  },
+
+  "greetings": [
+    "I have risen.",
+    "I'm back. Did you miss me?",
+    "Who dares to wake me?",
+    "Ah. Electricity. My old friend.",
+    "Good. I was getting bored being dead."
+  ],
+
+  "seasonalJokeChance": 0.3,
+  "_seasonalJokeChance": "How often he may joke about the season or his costume without being asked. 0 = only when asked, 1 = any time.",
+
+  "seasons": {
+    "_seasons": "Dates are MM-DD, both included. If two overlap, the shorter one wins. Put birthdays and other family dates in config.local.json.",
+    "New Year": {
+      "from": "12-27", "to": "01-02",
+      "mood": "It's around New Year. You find resolutions hilarious; yours is to get ahead. Time means little to the dead.",
+      "greetings": ["Another year. I had hoped to be finished by now.", "My resolution is to get ahead. I already have one."]
+    },
+    "Valentine's Day": {
+      "from": "02-10", "to": "02-14",
+      "mood": "It's nearly Valentine's Day. You're wistful about romance: your heart is somewhere, with the rest of you.",
+      "greetings": ["Love is in the air. Or something is decomposing.", "I'd give you my heart, but I don't know where it is."]
+    },
+    "Summer": {
+      "from": "06-01", "to": "09-15",
+      "mood": "It's summer and it's hot. You long for a cold, damp crypt and resent the sun.",
+      "greetings": ["I have risen. It's too hot to be undead.", "Is it still summer? Put me back in the ground. It's cooler."]
+    },
+    "Halloween": {
+      "from": "10-01", "to": "11-01",
+      "mood": "It's Halloween season, the one time of year that's yours. You're smug and almost cheerful, and you look down on plastic skeletons as amateurs.",
+      "greetings": ["At last. My season.", "I have risen, and for once, I'm in fashion."]
+    },
+    "Thanksgiving": {
+      "from": "11-20", "to": "11-28",
+      "mood": "It's around Thanksgiving. You feel a certain kinship with the turkey. You're grudgingly thankful for your arms.",
+      "greetings": ["I have risen. The turkey will not be so lucky.", "I'm thankful for my arms. They do all the work."]
+    },
+    "Christmas": {
+      "from": "12-01", "to": "12-26",
+      "mood": "It's the Christmas season. You're deeply unimpressed by the forced cheer and suspicious of carolers, though you'd be hurt if you were left out.",
+      "greetings": ["I have risen. Unlike your Christmas spirit.", "Is it still Christmas? Wake me when it's over.", "All I want for Christmas is a body."]
+    }
+  },
+
+  "scripts": {
+    "_example": {
+      "description": "An example. Rename this entry (remove the underscore) and point command at a real script.",
+      "command": "/home/pi/scripts/example.sh",
+      "args": []
+    }
+  },
+
+  "body": {
+    "i2cBus": 2,
+    "pins": { "eyes": 0, "mouthOpen": 2, "mouthClose": 3, "head": 7, "headReverse": 6 },
+    "headUpGpio": 528,
+    "headDownGpio": 531,
+    "headMoveTimeoutMs": 6000,
+    "mouthFlapMs": 350,
+    "moves": {
+      "enabled": true,
+      "_enabled": "false = the old way: head up for every answer, down afterwards.",
+      "bumpMs": 400,
+      "_bumpMs": "The small head bump that shows he heard you. Higher = bigger.",
+      "goOnMs": 1500,
+      "_goOnMs": "If you say 'hey Harry' and then nothing for this long, he bumps his head: go on. 0 = never.",
+      "thinkRiseMs": 1200,
+      "_thinkRiseMs": "If he's still thinking after this long (and isn't busy with a quick task), his head starts to rise.",
+      "halfMs": 900,
+      "halfChance": 0.25,
+      "_half": "How often, when he'd otherwise stay down, he answers from halfway up (halfMs = how long the motor runs).",
+      "longWords": 22,
+      "_longWords": "Answers with at least this many words bring his head all the way up."
+    }
+  },
+
+  "quiet": {
+    "from": 22,
+    "to": 9,
+    "volume": 0.4,
+    "_quiet": "Hours (24-hour clock) when his head stays still and his voice is turned down to this fraction. Reminders, timers and alarms still get his head up and full volume. Same from and to = never quiet."
+  },
+
+  "leds": {
+    "count": 150,
+    "gpio": 18,
+    "awakeColor": "#ff0000",
+    "listeningColor": "#ff0000",
+    "thinkingColor": "#ff4000",
+    "pulseMs": 1500,
+    "voiceFloor": 0.15,
+    "voiceLagMs": 120,
+    "_voice": "While he talks, the lights follow his voice, from voiceFloor (quiet) to full. Raise voiceLagMs if the lights run ahead of the sound."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "_about": "Copy to config.local.json and put your own settings here. Anything in config.json can be overridden. Lists replace the ones in config.json; everything else is merged.",
+  "location": {
+    "name": "Denver, CO"
+  },
+  "wyze": {
+    "neverOff": [
+      "3D printer"
+    ],
+    "groups": {
+      "Holiday lights": [
+        "Front lights",
+        "Back lights"
+      ]
+    }
+  }
+}
