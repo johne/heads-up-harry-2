@@ -215,6 +215,19 @@ plug can't corrupt it.
 
 See `DECISIONS.md` for choices made while building and things still to check.
 
+## Credits
+
+Harry stands on the shoulders of others, having none of his own.
+
+- **His voice:** the `vctk_low` voice made for [Mimic 3](https://github.com/MycroftAI/mimic3) by Mycroft AI, trained on the VCTK corpus from the University of Edinburgh. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Harry plays it slower and deeper, with changed pauses.
+- **Voice input format:** [phonemes2ids](https://github.com/rhasspy/phonemes2ids) by Michael Hansen (MIT)
+- **Wake word and hearing:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), with the Moonshine and Silero VAD models
+- **Running the voice:** [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)
+- **Brain:** Google Gemini, through [@google/genai](https://github.com/googleapis/js-genai) (Apache 2.0). Offline: [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) (MIT) with Qwen 2.5
+- **Weather:** [Open-Meteo](https://open-meteo.com/) (data under CC BY 4.0)
+- **Plugs, motors, switches and lights:** wyze-node, i2c-bus, onoff and rpi-ws281x-native (all MIT)
+- **Speaker boxes:** [JSCAD](https://github.com/jscad/OpenJSCAD.org) (MIT)
+
 ## License
 
 MIT: use it, change it and share it, as long as you keep the notice in `LICENSE`.

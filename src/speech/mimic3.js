@@ -156,7 +156,7 @@ class Mimic3 {
     return toMimic(phones);
   }
 
-  // Same layout as Mimic3's phonemes2ids ("tokens_and_words"):
+  // The input format of the phonemes2ids library (MIT), "tokens_and_words":
   //   ^ _ [p _ p _ # _] [p _ p _ # _] ... $
   // Every phoneme is followed by "_", every word ends with "# _", and
   // punctuation becomes pause "words" ("·" for commas, "· ·" at sentence ends).
