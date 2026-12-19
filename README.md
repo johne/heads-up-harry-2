@@ -14,7 +14,7 @@ All Node.js, all free:
 | Brain | Gemini free tier (AI Studio key) with tools; offline: pattern commands + Qwen 2.5 1.5B |
 | Voice | Harry's original Mimic3 `vctk_low` p311 voice, run with ONNX Runtime |
 | Body | I2C board → H-bridges (eyes, mouth, head), limit switches, NeoPixels |
-| Sound | USB sound card → ground loop isolator → 12 V amp → two 3D-printed speaker boxes |
+| Sound | USB sound card → ground loop isolator → amp → two 3D-printed speaker boxes |
 
 He can tell the time and date, check the weather, set reminders and timers,
 change his volume, switch Wyze smart plugs (never his own plug, "Harry"), run scripts you list in `config.json`, and answer general
@@ -151,7 +151,8 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
 | Part | Notes |
 |---|---|
 | Raspberry Pi 4, 4 GB | 64-bit Debian Bookworm, Node 20 |
-| 12 V, 5 A supply | Runs everything. A power board makes 5 V for the Pi; the motors and amp use 12 V |
+| 9 V, 5 A supply | Runs everything. A step-down board makes 5 V for the Pi; the motors and amp use 9 V. Don't use 12 V: the H-bridges are only rated to about 10 V |
+| Small dual H-bridge boards (1.5 A, probably MX1508) | One channel pair per motor |
 | I2C board at 0x20, bus 2 | Data on GPIO 4, clock on GPIO 17. Drives the H-bridges. Channels: eyes 0, mouth 2 and 3, head up 7, head reverse 6 |
 | Limit switches | GPIO 16 (head up) and 19 (head down); 528 and 531 in `config.json` |
 | NeoPixels, 150 | GPIO 18 |
