@@ -69,7 +69,7 @@ const { createTts, sherpa } = require("../src/speech/engine");
 const { log } = require("../src/log");
 
 (async () => {
-  const userVoice = await createTts(config, { engine: "sherpa", model: "vits-piper-en_US-joe-medium", speaker: 0, lengthScale: 1.0, noiseScale: 0.667, noiseScaleW: 0.8 });
+  const userVoice = await createTts(config, { engine: "sherpa", model: "vits-piper-en_GB-alan-medium", speaker: 0, lengthScale: 1.0, noiseScale: 0.667, noiseScaleW: 0.8 });
   const speech = async text => {
     const a = await userVoice.generateAsync({ text, sid: 0, speed: 1.0 });
     return new sherpa.LinearResampler(a.sampleRate, 16000).flush(a.samples);

@@ -36,11 +36,24 @@ test("outfit: remembered until it comes off, never invented", () => {
   assert.equal(tool.run({ whose: "harry", wearing: "an elf hat and bells around your neck." }).now_wearing, "an elf hat and bells around your neck");
   assert.match(persona(c, { date: on(12, 19) }), /you are wearing an elf hat and bells around your neck/);
   assert.match(pickGreeting(c, { date: on(12, 19), rand: () => 0.99 }), /bells around my neck/);
-  assert.equal(tool.run({ whose: "harry", wearing: "" }).now_wearing, "nothing");
+  assert.equal(tool.run({ whose: "harry", wearing: "" }).now_wearing, "just your usual clothes");
   assert.equal(getOutfit(c), null);
   assert.ok(tool.run({ whose: "harry" }).error);
   assert.ok(tool.run({ whose: "the user", wearing: "a red sweater" }).error);
   assert.equal(getOutfit(c), null);
+});
+
+test("appearance: he knows his body and clothes, with or without a costume", () => {
+  const c = temp();
+  const knows = () => {
+    const p = persona(c, { date: on(12, 19) });
+    for (const part of [c.appearance.body, c.appearance.looks, c.appearance.clothes]) assert.ok(p.includes(part));
+    return p;
+  };
+  assert.match(knows(), /just your usual clothes/);
+  makeOutfitTool(c).run({ whose: "harry", wearing: "an elf hat" });
+  assert.match(knows(), /on top of your usual clothes, you are wearing an elf hat/);
+  assert.doesNotMatch(persona({ ...c, appearance: undefined }), /undefined/);
 });
 
 test("seasonal jokes are only allowed part of the time", () => {

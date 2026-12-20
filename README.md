@@ -1,7 +1,7 @@
 # Heads Up Harry 2
 
 A creepy animatronic head on a Raspberry Pi 4 that works as a voice assistant.
-Say **"Hey Harry"**, ask anything, and he answers in his slowed-down Mimic3
+Say **"Hey Harry"**, ask anything, and he answers in a gloomy
 voice while his mouth flaps, his lights follow his words and his head rises
 or sinks with his mood.
 
@@ -12,7 +12,7 @@ All Node.js, all free:
 | Wake word | sherpa-onnx keyword spotter ("hey harry", no account or key) |
 | Hearing | Silero VAD + Moonshine tiny speech-to-text (on the Pi) |
 | Brain | Gemini free tier (AI Studio key) with tools; offline: pattern commands + Qwen 2.5 1.5B |
-| Voice | Harry's original Mimic3 `vctk_low` p311 voice, run with ONNX Runtime |
+| Voice | Obadiah, a gloomy Piper voice, run with sherpa-onnx; see [Voices](#voices) for others that suit him |
 | Body | I2C board → H-bridges (eyes, mouth, head), limit switches, NeoPixels |
 | Sound | USB sound card → ground loop isolator → amp → two 3D-printed speaker boxes |
 
@@ -69,8 +69,8 @@ until it times out, check that number with `cat /sys/class/gpio/gpiochip*/base`.
 1. On the Mac, put your keys in `.env` (copy `.env.example`): a free Google AI Studio key, and your Wyze details if you want plugs.
 2. Put your own settings in `config.local.json` (copy `config.local.example.json`), and your Pi's login in `deploy.local`, e.g. `HARRY=pi@harry.local`.
 3. From the Mac, in this folder: `./sync-up.sh` (copies the code, `.env` and `config.local.json` to `~/hoh2` on the Pi and runs `npm install`).
-4. On the Pi: `scripts/first-deploy.sh`. It downloads the core models (about 300 MB), points the pm2 app `harry` at hoh2 and saves it, so Harry starts on every power-on.
-5. Optional: `scripts/get-models.sh brain` for the offline chat model (1.1 GB), and `scripts/get-models.sh voices` for voices to audition.
+4. On the Pi: `scripts/first-deploy.sh`. It downloads the core models (about 200 MB), points the pm2 app `harry` at hoh2 and saves it, so Harry starts on every power-on.
+5. Optional: `scripts/get-models.sh brain` for the offline chat model (1.1 GB), `scripts/get-models.sh voices` for the other [voices](#voices) that suit him, and `scripts/get-models.sh deep-voice` for his first voice (the settings for it are in the `_voice` note in `config.json`).
 
 After that, `./sync-up.sh` from the Mac copies changes over; then run `pm2 restart harry` on the Pi when you're ready.
 
@@ -131,7 +131,7 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
   `"porch-lights": { "description": "turns on the porch lights", "command": "/home/pi/scripts/porch.sh", "args": [] }`
 - `brain.followUpSeconds`: how long he keeps listening after answering (0 = always need "Hey Harry").
 - `wake.threshold` / `wake.boost`: wake word sensitivity.
-- `voice.wordPauseMs`: small gap between words so they don't run together (60; 0 = off).
+- `voice.wordPauseMs`: small gap between words so they don't run together (60; 0 = off). Deep voice only.
 - `voice`: speaker, `lengthScale` (slower/faster), `effects` (tremolo, echo, crush); `audio.playbackRatio` (pitch: lower = deeper).
 
 ## Head, moods and lights
@@ -144,23 +144,93 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
 - Settings are in `body.moves`; `"enabled": false` goes back to head up for every answer. The rules are in `src/body/moods.js`.
 - His jokes match his head: he's told whether it's up or down, so his arms only ache when they're holding it up.
 - **Costumes**: tell him, "Hey Harry, you're wearing an elf hat and bells," and he'll remember it (and grumble) until you say it's been taken off.
+- **His looks and usual clothes** are in `config.json` under `appearance`. Costumes go on top of them.
 - The head motor has two channels: 7 (up) and 6 (reverse). They are never on together.
 
-## Hardware
+## Voices
 
-| Part | Notes |
+These all suit him, picked by ear through his own speakers and clothes. None
+needs slowing down. There are Piper samples to listen to
+[here](https://rhasspy.github.io/piper-samples/).
+
+| Voice | Sounds | `model` | `speaker` | `noiseScale` / `noiseScaleW` | License |
+|---|---|---|---|---|---|
+| **[Obadiah](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/semaine/medium)** (in use) | gloomy, depressed, British | `vits-piper-en_GB-semaine-medium` | 2 | 0.5 / 0.333 | CC BY-NC-SA 4.0, non-commercial |
+| **[Spike](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/semaine/medium)** | angry, argumentative, British | `vits-piper-en_GB-semaine-medium` | 1 | 0.5 / 0.333 | CC BY-NC-SA 4.0, non-commercial |
+| **[HAL 9000](https://huggingface.co/OccultAI/HAL-9000-Piper-TTS)** | calm, cold | `vits-piper-hal-9000` | 0 | 0.667 / 0.8 | Listed as Apache 2.0, but trained on clips from *2001: A Space Odyssey*, which that may not cover |
+| **[Alan](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alan/medium)** | plain, British | `vits-piper-en_GB-alan-medium` | 0 | 0.667 / 0.8 | All rights reserved, not for commercial use |
+
+To switch, change those settings under `voice` in `config.json`, then restart
+him. HAL and Alan need `scripts/get-models.sh voices` first. Alan is recorded
+about three times louder than the others, so turn the volume down.
+
+## Parts and hardware
+
+| Qty | Part | What it does |
+|---|---|---|
+| 1 | Magic Power "Heads Up Harry", life-size | The animatronic himself; his own electronics are replaced |
+| 1 | Raspberry Pi 4, 4 GB | Runs everything (64-bit Debian Bookworm, Node 20) |
+| 1 | [Circuit board](#circuit-board) | Connects the I2C board, the H-bridges and the motor plugs |
+| 1 | [PCF8575 I2C board](https://www.amazon.com/dp/B0B3TG6FLF) | Gives the Pi 16 outputs to switch the H-bridges with. Address 0x20, bus 2: data on GPIO 4, clock on GPIO 17 |
+| 2 | [Small dual H-bridge board, 1.5 A](https://www.amazon.com/dp/B08GLQGQ8S) | Drive the eye, mouth and head motors, forward and back |
+| 1 | [9 V, 5 A power supply](https://www.amazon.com/dp/B082M9R444) | Powers everything. Don't use 12 V: the H-bridges are only rated to about 10 V |
+| 1 | [5 V step-down board](https://www.amazon.com/dp/B09R4DBZJK) | Makes 5 V for the Pi from the 9 V; the motors and amp use the 9 V as it is |
+| 2 | Limit switches | Tell the Pi when the head is all the way up (GPIO 16) or down (GPIO 19); 528 and 531 in `config.json` |
+| 150 | NeoPixel lights, 5 V (often sold as WS2812B) | GPIO 18. Check the voltage on yours first: some strings are 12 V, and 12 V kills the 5 V kind |
+| 1 | [NEEWER UM04 PRO USB mic](https://www.amazon.com/dp/B0HMRMS4QN) | Sound card name `PRO` |
+| 1 | [KT USB Audio sound card](https://www.amazon.com/dp/B08Y8CZB2S) | Card name `Audio`, volume control `Headphone` |
+| 1 | [Ground loop isolator, 3.5 mm](https://www.amazon.com/dp/B0171PQLB8) | Between the sound card and the amp; stops the whine |
+| 1 | [3.5 mm male-to-male adapter](https://www.amazon.com/dp/B0CPDFRZ4H) | Joins the 3.5 mm audio connections between the sound card, isolator and amp |
+| 1 | [TPA3116 amp board](https://www.amazon.com/dp/B08GYQTTXF) | Mounted on the back of one speaker box |
+| 2 | [Boss Chaos CH3220 speakers](https://www.amazon.com/dp/B000JLBHLG) | One in each [printed box](#speaker-boxes) |
+
+Listings change, so check that a part still matches its description before you buy.
+
+### Circuit board
+
+![The front of the circuit board](hardware/circuit-board/harry-board.svg)
+
+A two-layer board, about 175 × 60 mm, that everything plugs into. It was first
+made for another project, so it has room for four H-bridges. Harry uses two.
+The files are in `hardware/circuit-board/`:
+
+| File | What it's for |
 |---|---|
-| Raspberry Pi 4, 4 GB | 64-bit Debian Bookworm, Node 20 |
-| 9 V, 5 A supply | Runs everything. A step-down board makes 5 V for the Pi; the motors and amp use 9 V. Don't use 12 V: the H-bridges are only rated to about 10 V |
-| Small dual H-bridge boards (1.5 A, probably MX1508) | One channel pair per motor |
-| I2C board at 0x20, bus 2 | Data on GPIO 4, clock on GPIO 17. Drives the H-bridges. Channels: eyes 0, mouth 2 and 3, head up 7, head reverse 6 |
-| Limit switches | GPIO 16 (head up) and 19 (head down); 528 and 531 in `config.json` |
-| NeoPixels, 150 | GPIO 18 |
-| NEEWER UM04 PRO USB mic | Sound card name `PRO` |
-| KT USB Audio sound card | Card name `Audio`, volume control `Headphone` |
-| Ground loop isolator, 3.5 mm | Between the sound card and the amp |
-| TPA3116 amp board | Mounted on the back of one speaker box |
-| 2 × Boss Chaos CH3220 speakers | One in each printed box |
+| `harry-board-gerbers.zip` | Upload this to a board maker to order it. These boards came from [PCBWay](https://www.pcbway.com/) |
+| `harry-board.kicad_pcb`, `harry-board.kicad_pro` | The design, to change it in KiCad 7 or newer. There's no schematic |
+| `parts.csv` | The sockets and plugs to solder on |
+
+Solder on sockets, not the boards themselves, so a bad one can be swapped:
+
+| Qty | Part (2.54 mm) | For |
+|---|---|---|
+| 1 | 2-pin JST XH | Power in |
+| 4 | 4-pin JST XH | Motor plugs, one per H-bridge |
+| 2 | 1×10 female header | I2C board |
+| 8 | 1×4 female header | H-bridges, two each |
+| 4 | 1×2 female header | H-bridge power, one each |
+
+For Harry alone, you can leave off the two H-bridge positions on the right.
+
+**Check + and − before plugging anything in.** They aren't marked on the board.
+Going by the design, with the power plug on the left, the plug's left (square)
+pin is − and its right (round) pin is +. Confirm it with a meter against the
++ and − printed on the H-bridge boards.
+
+### Wire map
+
+These are the colors in this Harry. Cheap animatronics may not be wired the
+same way twice, so check yours with a meter before trusting them.
+
+| Moves | Channels | H-bridge | Added wires | Harry's original wires |
+|---|---|---|---|---|
+| Eyes | 0, 1 | 1, motor B | red + black | brown (to red) + yellow (to black) |
+| Mouth | 2, 3 | 1, motor A | yellow + white | red (to yellow) + white (to white) |
+| Head | 7 up, 6 reverse | 2, motor A | red + black | orange (to red) + green (to black) |
+
+- The eyes and mouth share one 4-pin plug; the head has its own, with two pins empty.
+- The channels were traced on the circuit board's design file, not checked with a meter.
+- **Don't mix up the 4-wire plugs.** The motor plug and the one on the I2C board use the same four colors, and swapping them could put motor power into the Pi.
 
 Learned the hard way:
 
@@ -170,7 +240,19 @@ Learned the hard way:
 - **The power-on volume** is remembered by WirePlumber, not `alsactl`. Set it with `wpctl set-volume <sink id> 0.62` (about 75% to Harry), then set the amp's knob by ear.
 - **The mouth only moves when its motor alternates direction**, and a slower flap is quieter (`body.mouthFlapMs`, 350).
 
-**Known problem:** the eyes don't move. Their motor gets its signal on channel 0 but does nothing, so it has a loose wire or is dead. The code still drives it.
+### Known problem: the eyes don't move
+
+Found so far: with the 4-pin motor plug off the board, the mouth's pair reads
+normally on a meter, and the eyes' pair (red + black) reads nothing. So the
+break is in the splices, the cable along his arm, or the eye motor, not in the
+code. The H-bridge is probably fine. The code still drives the eyes.
+
+To fix it later:
+
+1. **Try the spare wires.** The cable along his arm has six wires, and two are unused. They probably ran the original LEDs in his neck. A 3 V coin cell across them, tried both ways around, should light those LEDs if the wires are good.
+2. **Open the back of his head.** [This video](https://www.youtube.com/watch?v=VMrJ9pqxCdc) (from about 13:00) shows it on the same animatronic: one cut up the back of the latex, then a few screws. It can be glued shut again.
+3. **Touch a 9 V battery to the eye motor.** If the eyes move, only the wire is bad: cut off the old neck LEDs and use the two spares for the motor, joined to the red and black at the other end.
+4. **While he's open,** check the jaw for anything blocking it. In the video that had locked up the mouth motor, and Harry's mouth barely moves. It's also the time to run a pair of wires for LED eyes.
 
 ## Speaker boxes
 
@@ -197,7 +279,7 @@ To change the size, edit the numbers at the top of `pod-front.js`, then run `npm
 npm test                         unit tests (Mac or Pi)
 node tools/chat.js               type to Harry's brain (add --speak, --offline)
 node tools/simulate.js "what time is it" "go to sleep"   full run with fake audio, no hardware
-node tools/voice-test.js         hear voices side by side (--speakers p311,p226 --effects --save)
+node tools/voice-test.js         hear the voices that suit him side by side (--effects --save)
 node tools/wyze-test.js          list Wyze plugs Harry can control (on/off "name" to switch one)
 node tools/tell.js say "text"     running Harry raises his head and says exactly that
 node tools/tell.js ask "question" running Harry answers as if you'd said "Hey Harry, ..." (answer printed too)
@@ -220,7 +302,10 @@ See `DECISIONS.md` for choices made while building and things still to check.
 
 Harry stands on the shoulders of others, having none of his own.
 
-- **His voice:** the `vctk_low` voice made for [Mimic 3](https://github.com/MycroftAI/mimic3) by Mycroft AI, trained on the VCTK corpus from the University of Edinburgh. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Harry plays it slower and deeper, with changed pauses.
+- **His voice:** Obadiah, from the Piper voice [en_GB-semaine-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/semaine/medium), trained on the [DFKI SEMAINE recordings](https://github.com/marytts/dfki-semaine-data). [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only.
+- **Other voices that suit him** are listed under [Voices](#voices), with their licenses. No voices are included here; the setup script downloads them.
+- **Pronunciation data:** [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), downloaded with the voices
+- **His first voice (optional):** the `vctk_low` voice made for [Mimic 3](https://github.com/MycroftAI/mimic3) by Mycroft AI, trained on the VCTK corpus from the University of Edinburgh. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Harry plays it slower and deeper, with changed pauses.
 - **Voice input format:** [phonemes2ids](https://github.com/rhasspy/phonemes2ids) by Michael Hansen (MIT)
 - **Wake word and hearing:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), with the Moonshine and Silero VAD models
 - **Running the voice:** [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT)

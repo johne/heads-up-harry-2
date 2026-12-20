@@ -12,7 +12,7 @@
     "volumeCard": "Audio",
     "volumeControl": "Headphone",
     "_volumeControl": "Mixer control for Harry's volume. List them on the Pi with: amixer -c Audio scontrols",
-    "playbackRatio": 0.68,
+    "playbackRatio": 1.0,
     "_playbackRatio": "Speech is played slower than it was generated, which lowers the pitch. 1.0 = normal (the plain model). Harry's old deep voice was 0.68 with lengthScale 1.18; hoh used 0.8186 (18050 Hz playback of 22050 Hz audio). Compare depths at the same pace with: node tools/voice-test.js --pitch 0.72,0.68,0.64"
   },
 
@@ -34,11 +34,11 @@
   },
 
   "voice": {
-    "engine": "mimic3",
-    "dir": "models/mimic3-vctk_low",
-    "speaker": "p311",
-    "lengthScale": 1.18,
-    "noiseScale": 0.333,
+    "engine": "sherpa",
+    "model": "vits-piper-en_GB-semaine-medium",
+    "speaker": 2,
+    "lengthScale": 1.0,
+    "noiseScale": 0.5,
     "noiseScaleW": 0.333,
     "effects": {},
     "sentencePauseMs": 400,
@@ -46,7 +46,7 @@
     "wordPauseMs": 60,
     "_wordPauseMs": "Small gap between words, so they don't run together (Mimic3 voice only). Higher = more deliberate (120 is slow, 200 very slow), 0 = off.",
     "_pauses": "Silence after each sentence and after commas, semicolons and colons, so he doesn't rush from one phrase to the next. 0 = none.",
-    "_voice": "Harry's original Mimic3 voice, deep (with audio.playbackRatio 0.68). Plain Mimic3: lengthScale 1.2 with playbackRatio 1.0. HAL 9000: engine 'sherpa', model 'vits-piper-hal-9000', speaker 0, lengthScale 1.0, noiseScale 0.667, noiseScaleW 0.8, playbackRatio 1.0. Other Piper voices: model 'vits-piper-en_US-joe-medium', speaker 0, lengthScale 1.0. Effects: {\"tremolo\": true, \"echo\": true, \"crush\": true} or with settings; see src/speech/effects.js."
+    "_voice": "Now: Obadiah. Others that suit him, all engine 'sherpa', lengthScale 1.0 and audio.playbackRatio 1.0. Spike: same model, speaker 1. HAL 9000: model 'vits-piper-hal-9000', speaker 0, noiseScale 0.667, noiseScaleW 0.8. Alan: model 'vits-piper-en_GB-alan-medium', speaker 0, noiseScale 0.667, noiseScaleW 0.8 (recorded about 3 times louder, so turn him down). His first, deep voice: engine 'mimic3', dir 'models/mimic3-vctk_low', speaker 'p311', lengthScale 1.18, noiseScale 0.333, noiseScaleW 0.333, playbackRatio 0.68. Effects: {\"tremolo\": true, \"echo\": true, \"crush\": true} or with settings; see src/speech/effects.js."
   },
 
   "brain": {
@@ -78,6 +78,13 @@
     "cacheSeconds": 300
   },
 
+  "appearance": {
+    "_appearance": "What Harry is and what he always wears, in words he's told as 'you'. Costumes he's told about go on top of the clothes.",
+    "body": "You have a whole body: torso, arms and legs, standing on a round black base. Only your head is cut off, and your own two hands hold it above your empty collar. Never say or hint that you have no body, torso or legs.",
+    "looks": "You're bald, with sickly yellow-green, deeply wrinkled skin, a heavy scowling brow, wide staring eyes, a gaping mouth of small crooked teeth, and a ragged, bloody stump of a neck.",
+    "clothes": "a torn, grimy green jacket, a stained, tattered shirt that was once white, a black tie, shiny black pants and black shoes"
+  },
+
   "greetings": [
     "I have risen.",
     "I'm back. Did you miss me?",
@@ -98,8 +105,8 @@
     },
     "Valentine's Day": {
       "from": "02-10", "to": "02-14",
-      "mood": "It's nearly Valentine's Day. You're wistful about romance: your heart is somewhere, with the rest of you.",
-      "greetings": ["Love is in the air. Or something is decomposing.", "I'd give you my heart, but I don't know where it is."]
+      "mood": "It's nearly Valentine's Day. You're wistful about romance: your heart is still in your chest, but it stopped long ago.",
+      "greetings": ["Love is in the air. Or something is decomposing.", "I'd give you my heart, but it stopped years ago."]
     },
     "Summer": {
       "from": "06-01", "to": "09-15",
@@ -119,7 +126,7 @@
     "Christmas": {
       "from": "12-01", "to": "12-26",
       "mood": "It's the Christmas season. You're deeply unimpressed by the forced cheer and suspicious of carolers, though you'd be hurt if you were left out.",
-      "greetings": ["I have risen. Unlike your Christmas spirit.", "Is it still Christmas? Wake me when it's over.", "All I want for Christmas is a body."]
+      "greetings": ["I have risen. Unlike your Christmas spirit.", "Is it still Christmas? Wake me when it's over.", "All I want for Christmas is a neck that reaches."]
     }
   },
 

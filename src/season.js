@@ -45,13 +45,13 @@ const makeOutfitTool = config => ({
   name: "set_outfit",
   description:
     "Remember what costume or decorations you (Harry) are wearing. Use it only when someone says that YOU are wearing something ('you're wearing...', 'we put a hat on you'), or that yours came off. When they talk about their own clothes ('I'm wearing...') or anyone else's, don't use it. " +
-    "wearing is everything you have on now, with articles, e.g. 'an elf hat and bells around your neck'. Use an empty string when it all came off.",
+    "wearing is every costume piece or decoration you have on now (leave out your usual clothes), with articles, e.g. 'an elf hat and bells around your neck'. Use an empty string when it all came off. You keep your usual clothes on either way.",
   parameters: { type: "object", properties: { whose: { type: "string", enum: ["harry", "the user", "someone else"], description: "Who is wearing it. 'I' or 'my' means the user." }, wearing: { type: "string" } }, required: ["whose", "wearing"] },
   run: ({ whose, wearing }) => {
     if (whose !== "harry") return { error: "Those aren't your clothes, so nothing was saved. Just answer what they said." };
     if (typeof wearing !== "string") return { error: "Say what Harry is wearing, or an empty string for nothing." };
     const outfit = setOutfit(config, wearing);
-    return { ok: true, now_wearing: outfit ? outfit.wearing : "nothing" };
+    return { ok: true, now_wearing: outfit ? outfit.wearing : "just your usual clothes" };
   }
 });
 
@@ -64,8 +64,8 @@ const seasonLines = (config, { date = new Date(), rand = Math.random() } = {}) =
   if (season && season.mood) lines.push(`Time of year: ${season.mood}`);
   lines.push(
     outfit
-      ? `The people you live with have dressed you up: you are wearing ${outfit.wearing} (since ${outfit.since}). You act put-upon and undignified about it, but secretly you're a little pleased that they bother.`
-      : "You aren't wearing any costume or decorations right now. Don't say or hint that you are."
+      ? `The people you live with have dressed you up: on top of your usual clothes, you are wearing ${outfit.wearing} (since ${outfit.since}). You act put-upon and undignified about it, but secretly you're a little pleased that they bother.`
+      : "You aren't wearing any costume or decorations right now, just your usual clothes. Don't say or hint that you have a costume on."
   );
   if (season || outfit) {
     const what = [season && "the time of year", outfit && "what you're wearing"].filter(Boolean).join(" or ");

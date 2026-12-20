@@ -1,0 +1,6 @@
+Quantity,Part,Where it goes
+1,"2-pin JST XH socket, 2.54 mm",Power in
+4,"4-pin JST XH socket, 2.54 mm","Motor plugs, one per H-bridge"
+8,"1x4 female header, 2.54 mm",Sockets for the H-bridge boards (two each)
+4,"1x2 female header, 2.54 mm",Power sockets for the H-bridge boards (one each)
+2,"1x10 female header, 2.54 mm",Sockets for the I2C board
