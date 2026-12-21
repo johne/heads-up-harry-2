@@ -57,6 +57,20 @@
     "maxToolRounds": 3
   },
 
+  "sports": {
+    "_note": "For sports scores (ESPN, free). Put your teams in config.local.json as favorites, e.g. [\"Denver Broncos\"], so 'the game' means yours. Leagues: the part of ESPN's address after /sports/.",
+    "favorites": [],
+    "leagues": {
+      "nfl": "football/nfl",
+      "nba": "basketball/nba",
+      "mlb": "baseball/mlb",
+      "nhl": "hockey/nhl",
+      "wnba": "basketball/wnba",
+      "mls": "soccer/usa.1",
+      "college-football": "football/college-football",
+      "college-basketball": "basketball/mens-college-basketball"
+    }
+  },
   "location": {
     "name": null,
     "latitude": null,

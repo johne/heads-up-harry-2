@@ -9,6 +9,6 @@ cd "$(dirname "$0")"
 [ ! -f deploy.local ] || . ./deploy.local
 HARRY="${HARRY:-pi@harry.local}"
 rsync --verbose -a --links \
-  --exclude node_modules --exclude hardware --exclude models --exclude data --exclude .git --exclude deploy.local --exclude .DS_Store \
+  --exclude node_modules --exclude hardware --exclude models --exclude data --exclude .git --exclude deploy.local --exclude '*.local.md' --exclude .DS_Store \
   ./ "$HARRY:hoh2/"
 ssh "$HARRY" 'cd hoh2 && ([ -f .env ] && chmod 600 .env || true) && npm install --omit=dev --no-audit --no-fund && echo "Synced. Harry was not restarted: on the Pi, run: pm2 restart harry"'

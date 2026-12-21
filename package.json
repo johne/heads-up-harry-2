@@ -7,7 +7,7 @@
   "main": "harry.js",
   "type": "commonjs",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node harry.js",
@@ -18,7 +18,7 @@
     "postinstall": "node scripts/patch-leds.js"
   },
   "dependencies": {
-    "@google/genai": "~2.32.0",
+    "@google/genai": "~3.12.0",
     "dotenv": "^18.0.10",
     "mic": "^2.1.2",
     "node-llama-cpp": "^3.22.4",
@@ -31,5 +31,13 @@
     "i2c-bus": "^5.2.3",
     "onoff": "^6.0.3",
     "rpi-ws281x-native": "^1.0.4"
+  },
+  "allowScripts": {
+    "epoll": true,
+    "i2c-bus": true,
+    "rpi-ws281x-native": true,
+    "node-llama-cpp": true,
+    "onnxruntime-node": true,
+    "protobufjs": false
   }
 }

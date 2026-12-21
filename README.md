@@ -16,9 +16,11 @@ All Node.js, all free:
 | Body | I2C board → H-bridges (eyes, mouth, head), limit switches, NeoPixels |
 | Sound | USB sound card → ground loop isolator → amp → two 3D-printed speaker boxes |
 
-He can tell the time and date, check the weather, set reminders and timers,
+He can tell the time and date, check the weather, give sports scores and
+schedules (from ESPN), set reminders and timers,
 change his volume, switch Wyze smart plugs (never his own plug, "Harry"), run scripts you list in `config.json`, and answer general
-questions. Nothing leaves the Pi until he hears "Hey Harry"; then only the
+questions from what Gemini already knows. He can't look up news or other live
+information: Gemini's Google Search costs money, so it's off. Nothing leaves the Pi until he hears "Hey Harry"; then only the
 **text** of your request goes to Gemini.
 
 ## Setting up the Pi from a blank card
@@ -35,10 +37,10 @@ start to finish on a new card yet.
    sudo apt install -y git rsync build-essential python3-dev i2c-tools gpiod alsa-utils pipewire-alsa wireplumber
    ```
 
-4. **Install Node 20** from NodeSource, then pm2:
+4. **Install Node 26** from NodeSource, then pm2:
 
    ```
-   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+   curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
    sudo apt install -y nodejs
    sudo npm install -g pm2
    ```
@@ -122,6 +124,7 @@ Everything is in `config.json`. Anything you put in `config.local.json` is laid
 over it, so keep personal things there (lists are replaced, the rest is merged).
 
 - `location.name` (e.g. `"Denver, CO"`) for weather.
+- `sports.favorites` (e.g. `["Denver Broncos"]`), so "the game" and team names that fit more than one team mean yours.
 - `seasons`: how he feels about each time of year, and what he says when he wakes up then. Add family dates, such as birthdays, in `config.local.json`.
 - `seasonalJokeChance`: how often he may bring the season up without being asked.
 - `wyze.protected`: plugs he must never switch. Put the plug that powers him here (it's "Harry").
@@ -169,7 +172,7 @@ about three times louder than the others, so turn the volume down.
 | Qty | Part | What it does |
 |---|---|---|
 | 1 | Magic Power "Heads Up Harry", life-size | The animatronic himself; his own electronics are replaced |
-| 1 | Raspberry Pi 4, 4 GB | Runs everything (64-bit Debian Bookworm, Node 20) |
+| 1 | Raspberry Pi 4, 4 GB | Runs everything (64-bit Debian Bookworm, Node 26) |
 | 1 | [Circuit board](#circuit-board) | Connects the I2C board, the H-bridges and the motor plugs |
 | 1 | [PCF8575 I2C board](https://www.amazon.com/dp/B0B3TG6FLF) | Gives the Pi 16 outputs to switch the H-bridges with. Address 0x20, bus 2: data on GPIO 4, clock on GPIO 17 |
 | 2 | [Small dual H-bridge board, 1.5 A](https://www.amazon.com/dp/B08GLQGQ8S) | Drive the eye, mouth and head motors, forward and back |
@@ -272,6 +275,26 @@ In `hardware/speaker-box/`, drawn in JavaScript with JSCAD. The finished set:
 6. Screw the boxes to the frame. Both are the same shape: turn one upside down, so the tapered sides face out.
 
 To change the size, edit the numbers at the top of `pod-front.js`, then run `npm install` and `node pod-front.js` in that folder. It writes the STLs there and into `~/Downloads`. The other files are earlier designs and test pieces.
+
+## Moving an older Harry to Node 26
+
+Skip this if you set up the Pi with Node 26. The code also runs on Node 20, so
+sync first, then switch. On the Mac:
+
+```
+./sync-up.sh
+```
+
+Then on the Pi, in `~/hoh2`:
+
+```
+scripts/upgrade-node.sh try      test Node 26 in its own folder; Harry isn't touched
+scripts/upgrade-node.sh go       back up, switch, restart. HE MOVES: hands clear
+scripts/upgrade-node.sh back     undo it if something's wrong. HE MOVES
+scripts/upgrade-node.sh clean    after a few good days, delete the test folder and backup
+```
+
+On the Mac, `.nvmrc` picks the version: run `nvm use` in this folder.
 
 ## Handy commands
 

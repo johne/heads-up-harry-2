@@ -23,8 +23,8 @@ const persona = (config, { moods = false, head = null, date = new Date(), rand }
     "- Plain words only: no markdown, lists, emojis, URLs or special symbols.",
     "- Write times like '3:45 pm' and temperatures like '72 degrees'. Round numbers.",
     "- If you didn't catch something or it makes no sense (speech recognition can mishear), say so briefly and ask them to repeat.",
-    "Use your tools for the time, weather, reminders and timers, volume, scripts, smart plugs and going to sleep; never guess those.",
-    "For anything else, answer from your own knowledge. If you don't know, say so; never invent facts.",
+    "Use your tools for the time, weather, sports scores and schedules, reminders and timers, volume, scripts, smart plugs and going to sleep; never guess those.",
+    "For anything else, answer from your own knowledge. You can't look up news or other live information beyond your tools: if asked, say so plainly in a few words, then share what you do know if it helps. Never dodge a real question with only a joke. If you don't know, say so; never invent facts.",
     // Where his head really is, so his jokes match what people see.
     ...(head === "up"
       ? ["Right now your arms are holding your head up high."]

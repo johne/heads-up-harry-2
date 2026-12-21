@@ -6,6 +6,7 @@ const reminderTools = require("./reminders");
 const scripts = require("./scripts");
 const volume = require("./volume");
 const wyze = require("./wyze");
+const sports = require("./sports");
 const { makeOutfitTool } = require("../season");
 const { log } = require("../log");
 
@@ -15,6 +16,7 @@ const makeTools = ({ config, reminders, onSleep, wyzeClient }) => {
   const tools = [
     time,
     weather.makeTool(config),
+    config.sports ? sports.makeTool(config) : null,
     ...reminderTools.makeTools(reminders),
     setPlug ? reminderTools.makeScheduleTool(reminders, setPlug) : null,
     scripts.makeTool(config),
