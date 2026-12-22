@@ -29,7 +29,7 @@ const pose = ({ mood, text, quick, turn, head, quiet, rand }, { longWords = 22, 
 };
 
 const isQuiet = (quiet, date = new Date()) => {
-  if (!quiet || quiet.from === quiet.to) return false;
+  if (!quiet || !quiet.enabled || quiet.from === quiet.to) return false;
   const h = date.getHours() + date.getMinutes() / 60;
   return quiet.from < quiet.to ? h >= quiet.from && h < quiet.to : h >= quiet.from || h < quiet.to;
 };

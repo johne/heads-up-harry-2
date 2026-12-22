@@ -146,7 +146,7 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
 - **After you ask**: another bump ("got it"), and the lights pulse while he thinks. If it takes a while, the head starts to rise.
 - **His answer**: Gemini gives each answer a mood. Curious or menacing moods and long answers bring the head all the way up; quick tasks and bored moods make it sink back down (now and then he answers from halfway). If you keep talking it stays up, unless he's offended. The lights follow his voice.
 - **Reminders, timers, alarms and `tell.js say`**: always all the way up, at full volume, even in quiet hours.
-- **Quiet hours** (`quiet` in `config.json`): the head stays still and he speaks softly.
+- **Quiet hours** (optional, off by default: set `quiet.enabled` to `true` in `config.json`): the head stays still and he speaks softly.
 - Settings are in `body.moves`; `"enabled": false` goes back to head up for every answer. The rules are in `src/body/moods.js`.
 - His jokes match his head: he's told whether it's up or down, so his arms only ache when they're holding it up.
 - **Costumes**: tell him, "Hey Harry, you're wearing an elf hat and bells," and he'll remember it (and grumble) until you say it's been taken off.

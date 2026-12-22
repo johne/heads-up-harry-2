@@ -209,10 +209,11 @@
   },
 
   "quiet": {
+    "enabled": false,
     "from": 22,
     "to": 9,
     "volume": 0.4,
-    "_quiet": "Hours (24-hour clock) when his head stays still and his voice is turned down to this fraction. Reminders, timers and alarms still get his head up and full volume. Same from and to = never quiet."
+    "_quiet": "Optional, off unless enabled is true. Hours (24-hour clock) when his head stays still and his voice is turned down to this fraction. Reminders, timers and alarms still get his head up and full volume."
   },
 
   "leds": {

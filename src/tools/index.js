@@ -22,7 +22,7 @@ const makeTools = ({ config, reminders, onSleep, wyzeClient }) => {
     ...reminderTools.makeTools(reminders),
     setPlug ? reminderTools.makeScheduleTool(reminders, setPlug) : null,
     scripts.makeTool(config),
-    volume.makeTool(config),
+    ...volume.makeTools(config),
     config.dataDir ? makeOutfitTool(config) : null,
     ...plugTools,
     {

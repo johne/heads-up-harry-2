@@ -14,6 +14,9 @@ const version = name => {
 // Too busy, or over the free limit: worth another try in a moment.
 const BUSY = [429, 500, 502, 503, 504];
 const RETRY_MS = 2000;
+// Silent for this long: try the next model. All rounds together get TOTAL_MS.
+const SILENT_MS = 8000;
+const TOTAL_MS = 20000;
 
 // Tools that only look something up can safely run again; the others (timers,
 // plugs, volume...) must not be done twice when an answer has to be retried.
@@ -37,6 +40,7 @@ class Gemini {
     this.ai = new GoogleGenAI({ apiKey });
     this.models = null;
     this.retryMs = RETRY_MS;
+    this.silentMs = SILENT_MS;
   }
 
   // Resolves "auto:<pattern>" entries to real model names using the model
@@ -86,6 +90,7 @@ class Gemini {
         await new Promise(resolve => setTimeout(resolve, this.retryMs));
       }
       let busy = false;
+      let slow = false;
       let models = [];
       try {
         models = await this.resolveModels();
@@ -102,13 +107,14 @@ class Gemini {
           log("gemini", `${model} failed (${status || ""}): ${String(err.message).slice(0, 200)}`);
           // Rate limit / overloaded / unknown model: try the next model.
           if (BUSY.includes(Number(status))) busy = true;
+          else if (failure(err) === "slow") slow = true;
           else if (Number(status) !== 404) {
             busy = false;
             break;
           }
         }
       }
-      if (!busy) break;
+      if (!busy || slow) break; // they have waited long enough
     }
     lastErr.acted = ran.length > 0;
     throw lastErr;
@@ -131,12 +137,16 @@ class Gemini {
           }))
         }
       ],
-      maxOutputTokens: 1024,
-      abortSignal: AbortSignal.timeout(20000)
+      maxOutputTokens: 1024
     };
+    const total = AbortSignal.timeout(TOTAL_MS);
     const used = []; // names of the tools called, so Harry knows it was a quick task
     for (let round = 0; round <= this.config.brain.maxToolRounds; round++) {
-      const response = await this.ai.models.generateContent({ model, contents, config: cfg });
+      const response = await this.ai.models.generateContent({
+        model,
+        contents,
+        config: { ...cfg, abortSignal: AbortSignal.any([AbortSignal.timeout(this.silentMs), total]) }
+      });
       const calls = response.functionCalls || [];
       if (!calls.length || round === this.config.brain.maxToolRounds) {
         return { text: (response.text || "").trim(), model, tools: used };

@@ -105,8 +105,53 @@ test("gives the real reason when he can't answer, and never repeats what's done"
   assert.equal((await ask(all(busy(429)))).text, Brain.EXCUSES.limit);
   assert.equal((await ask([new TypeError("fetch failed")])).text, Brain.EXCUSES.offline);
   assert.equal((await ask([Object.assign(new Error("API key not valid"), { status: 400 })])).text, Brain.EXCUSES.key);
-  assert.equal((await ask([Object.assign(new Error("This operation was aborted"), { name: "AbortError", code: 20 })])).text, Brain.EXCUSES.slow);
+  assert.equal((await ask(all(Object.assign(new Error("This operation was aborted"), { name: "AbortError", code: 20 })))).text, Brain.EXCUSES.slow);
   const a = await ask([timer, busy(), busy(), busy(), busy()], "set a timer for ten minutes");
   assert.match(a.text, /^That's done/);
   assert.equal(set.length, 1);
+});
+
+// A model that never answers, until it's told to give up.
+const silent = () => new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("This operation was aborted"), { name: "AbortError", code: 20 })), 5));
+
+test("a silent model: tries the other one, and doesn't repeat what's done", async () => {
+  const { set, tools } = makeTimer();
+  const g = gemini([]);
+  const steps = [timer, silent, timer, "Set."];
+  const script = scripted([]);
+  const signals = [];
+  g.ai = { models: { list: script.models.list, generateContent: async req => {
+    signals.push(req.config.abortSignal);
+    const s = steps.shift();
+    if (typeof s === "function") return s();
+    if (typeof s === "string") return { text: s, functionCalls: [] };
+    return { functionCalls: [{ id: "x", ...s }], candidates: [{ content: { role: "model", parts: [] } }] };
+  } } };
+  const a = await g.ask({ system: "s", history: [], text: "timer", tools });
+  assert.equal(a.text, "Set.");
+  assert.equal(a.model, "gemini-9.8-flash");
+  assert.equal(set.length, 1);
+  assert.equal(new Set(signals).size, 4); // each request has its own time limit
+});
+
+test("both models silent: he sets the volume himself, once, without asking them again", async () => {
+  const Brain = require("../src/brain");
+  const levels = [];
+  const tools = [{ name: "set_volume", description: "", parameters: {}, run: a => (levels.push(a.level), { ok: true, volume: a.level }) }];
+  const b = new Brain({ ...require("../src/config"), brain: { ...config.brain, localModel: "models/none.gguf" } }, tools);
+  const g = gemini([]);
+  let asked = 0;
+  g.silentMs = 20;
+  g.ai = { models: { list: scripted([]).models.list, generateContent: ({ config: c }) => {
+    asked++;
+    return new Promise((_, reject) => c.abortSignal.addEventListener("abort", () => reject(c.abortSignal.reason)));
+  } } };
+  b.gemini = g;
+  // (keeps Node running while only the time limits are waiting)
+  const alive = setTimeout(() => {}, 5000);
+  const a = await b.ask("Hey, Harry, set your volume to seventy.");
+  clearTimeout(alive);
+  assert.equal(a.text, "Volume 70.");
+  assert.deepEqual(levels, [70]);
+  assert.equal(asked, 2);
 });

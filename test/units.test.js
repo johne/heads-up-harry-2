@@ -90,6 +90,34 @@ test("offline commands handle timers, reminders, time and sleep without the mode
   reminders.stop();
 });
 
+test("offline commands know every number, as a word or in digits", async () => {
+  const { tryCommand } = require("../src/brain/offline-commands");
+  const seen = [];
+  const tools = [
+    { name: "set_volume", run: a => (seen.push(a), { ok: true, volume: a.level }) },
+    { name: "set_reminder", run: a => (seen.push(a.minutes_from_now), { ok: true, when: "soon" }) }
+  ];
+  const said = {
+    "Hey, set your volume to seventy.": { level: 70 },
+    "Set your volume to eighty percent.": { level: 80 },
+    "Set your volume to eighty-five.": { level: 85 },
+    "Set your volume to 70%.": { level: 70 },
+    "Turn your volume down to thirteen.": { level: 13 },
+    "Volume one hundred": { level: 100 },
+    "Set a timer for seventy five minutes.": 75,
+    "Set a timer for an hour.": 60,
+    "Set a timer for half an hour.": undefined
+  };
+  for (const [text, want] of Object.entries(said)) {
+    seen.length = 0;
+    await tryCommand(text, tools);
+    assert.deepEqual(seen[0], want, text);
+  }
+  seen.length = 0;
+  await tryCommand("Turn the volume a little lower.", tools);
+  assert.ok(!seen.some(a => a.level === 1));
+});
+
 test("offline clock parsing", () => {
   const { clock } = require("../src/brain/offline-commands");
   assert.equal(clock("3 pm"), "15:00");
@@ -114,13 +142,13 @@ esac
   const oldPath = process.env.PATH;
   process.env.PATH = `${bin}:${oldPath}`;
   try {
-    const { makeTool } = require("../src/tools/volume");
-    const tool = makeTool({ audio: { volumeCard: 0, volumeControl: "Speaker" } });
+    const { makeTools } = require("../src/tools/volume");
+    const [, tool] = makeTools({ audio: { volumeCard: 0, volumeControl: "Speaker" } });
     assert.deepEqual(await tool.run({ change: -10 }), { ok: true, volume: 82, was: 92 });
     assert.deepEqual(await tool.run({ level: 150 }), { ok: true, volume: 100, was: 82 });
     const calls = fs.readFileSync(path.join(bin, "calls"), "utf8");
     assert.match(calls, /^-c 0 sset Speaker 82% unmute$/m);
-    const bad = makeTool({ audio: { volumeCard: 0, volumeControl: "Nope" } });
+    const [, bad] = makeTools({ audio: { volumeCard: 0, volumeControl: "Nope" } });
     process.env.PATH = oldPath; // no amixer at all (like the Mac)
     assert.match((await bad.run({ level: 50 })).error, /Couldn't change the volume/);
   } finally {

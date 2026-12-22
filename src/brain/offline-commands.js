@@ -5,18 +5,26 @@
 const { runTool } = require("../tools");
 const { numberToWords } = require("../speech/text");
 
-const WORD_NUMBERS = {
-  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty five": 45, fifty: 50, sixty: 60, ninety: 90,
-  half: 0.5
-};
+const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+// Every number word from zero to one hundred, plus "a", "an" and "half".
+const WORD_NUMBERS = { a: 1, an: 1, half: 0.5, hundred: 100, "a hundred": 100, "one hundred": 100 };
+ONES.forEach((w, n) => (WORD_NUMBERS[w] = n));
+TENS.forEach((t, i) => {
+  WORD_NUMBERS[t] = (i + 2) * 10;
+  ONES.slice(1, 10).forEach((o, n) => (WORD_NUMBERS[`${t} ${o}`] = (i + 2) * 10 + n + 1));
+});
 const num = s => {
   if (s == null) return null;
-  const t = String(s).toLowerCase().trim();
+  const t = String(s).toLowerCase().replace(/-/g, " ").trim();
   if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
   return WORD_NUMBERS[t] ?? null;
 };
-const NUM = "(\\d+(?:\\.\\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty five|forty|fifty|sixty|ninety|half)";
+// Longest first, so "seventy five" isn't read as "seventy".
+const numberPattern = words => `(\\d+(?:\\.\\d+)?|${words.sort((a, b) => b.length - a.length).map(w => w.replace(" ", "[ -]")).join("|")})`;
+const NUM = numberPattern(Object.keys(WORD_NUMBERS));
+// Not "a": "turn the volume a little lower" isn't volume 1.
+const LEVEL = numberPattern(Object.keys(WORD_NUMBERS).filter(w => !["a", "an", "half"].includes(w)));
 
 const minutesFrom = (n, unit) => (/hour/.test(unit) ? n * 60 : /sec/.test(unit) ? n / 60 : n);
 
@@ -111,7 +119,7 @@ const RULES = [
         r.count ? r.reminders.map(x => `${x.text}, ${x.when}`).join(". ") + "." : "You have no reminders. How peaceful.")
   },
   {
-    re: new RegExp(`\\b(?:set )?(?:the )?volume (?:to )?${NUM}\\b`),
+    re: new RegExp(`\\b(?:set )?(?:the )?volume (?:(?:up |down )?to )?${LEVEL}\\b`),
     run: async (m, tools) => say(tools, "set_volume", { level: num(m[1]) }, r => (r.error ? "I can't change my volume." : `Volume ${r.volume}.`))
   },
   {

@@ -137,10 +137,12 @@ test("where the head goes for each kind of answer", () => {
 
 test("quiet hours cross midnight", () => {
   const at = (h, m = 0) => new Date(2026, 0, 5, h, m);
-  const q = { from: 22, to: 9 };
+  const q = { enabled: true, from: 22, to: 9 };
   assert.deepEqual([at(21, 59), at(22), at(3), at(8, 59), at(9), at(13)].map(d => isQuiet(q, d)), [false, true, true, true, false, false]);
-  assert.equal(isQuiet({ from: 5, to: 5 }, at(5)), false);
+  assert.equal(isQuiet({ enabled: true, from: 5, to: 5 }, at(5)), false);
   assert.equal(isQuiet(undefined, at(3)), false);
+  assert.equal(isQuiet({ enabled: false, from: 0, to: 24 }), false);
+  assert.equal(isQuiet(require("../src/config").quiet, new Date(2026, 0, 5, 3)), false);
 });
 
 test("lights follow the voice, then go dark in silence", async () => {
