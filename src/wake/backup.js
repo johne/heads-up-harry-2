@@ -57,18 +57,27 @@ matchWake.isOnlyWake = text => {
   return w.length > 0 && w.every(x => GREETING.has(x) || NAME.test(x) || WEAK_NAME.test(x));
 };
 
+// Right after the wake word: a scrap of it misheard, like "Paying Harry." or
+// "K. howry", rather than a request.
+matchWake.isLeftover = text => {
+  const w = words(text);
+  return matchWake.isOnlyWake(text) || (w.length === 2 && (NAME.test(w[1]) || /^h[a-z]*r+(y|ie|i)$/.test(w[1])));
+};
+
 // The recognizer is erratic on short clips: the same "hey Harry" can come out
 // as text or as nothing depending on the silence around it. So try a few
 // paddings (in samples at 16 kHz) and take the first that sounds like the wake
 // word. recognize(speech, pad) returns text. Returns { text, match }.
 const PADS = [0, 1600, 800, 4000];
-const wakeFromSpeech = (recognize, speech, onTry) => {
+const wakeFromSpeech = (recognize, speech, onTry, pads = PADS) => {
   let text = "";
-  for (const pad of PADS) {
+  for (const pad of pads) {
     text = recognize(speech, pad);
     const match = matchWake(text);
     if (onTry) onTry(pad, text);
     if (match) return { text, match };
+    // A whole sentence came out fine and isn't for him: don't try again.
+    if (words(text).length >= 4) break;
   }
   return { text, match: null };
 };

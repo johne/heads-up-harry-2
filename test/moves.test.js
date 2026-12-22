@@ -115,6 +115,7 @@ test("mood tags are read and never spoken", () => {
   assert.deepEqual(splitMood("[Mood: Menacing]: Boo."), { mood: "menacing", text: "Boo." });
   assert.deepEqual(splitMood("*amused* Ha. [bored] Fine."), { mood: "amused", text: "Ha. Fine." });
   assert.deepEqual(splitMood("No tag here."), { mood: "neutral", text: "No tag here." });
+  assert.deepEqual(splitMood("[neutral] [confused] What dial?"), { mood: "neutral", text: "What dial?" });
   assert.deepEqual(splitMood("[bored]"), { mood: "bored", text: "" });
 });
 

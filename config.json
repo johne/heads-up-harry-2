@@ -23,10 +23,14 @@
     "_tuning": "Lower threshold or higher boost = wakes more easily (and more false wakes).",
     "backup": true,
     "_backup": "Also wake when the main speech recognizer hears something like \"hey Harry\" at the start of what was said (catches what the wake-word spotter misses; uses a little more CPU). false = spotter only.",
-    "backupMaxSec": 6
+    "backupMaxSec": 6,
+    "earlyCheckSec": [1.1, 1.7],
+    "_earlyCheckSec": "How far into what someone says to check for \"hey Harry\", so he lights up while they're still talking. [] = only after they finish."
   },
 
   "listen": {
+    "model": "sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
+    "_model": "The speech recognizer, a folder in models/. Compare your own recordings with tools/mic-test.js. The smaller, faster sherpa-onnx-moonshine-tiny-en-int8 also works, but mishears more.",
     "noSpeechTimeoutMs": 7000,
     "endOfSpeechSilenceSec": 0.8,
     "maxUtteranceSec": 15,
@@ -54,7 +58,14 @@
     "_geminiModels": "Tried in order. 'auto:flash-lite' picks the newest model whose name contains 'flash-lite'. You can also put an exact model name here.",
     "localModel": "models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "followUpSeconds": 15,
+    "followUpTools": ["get_weather", "get_sports_scores", "look_up_wikipedia"],
+    "_followUpTools": "He goes back to sleep right after quick tasks (time, timers, plugs, volume), but keeps listening after these.",
     "maxToolRounds": 3
+  },
+
+  "wikipedia": {
+    "_note": "He looks facts up here (free, no account). Set to false to turn it off.",
+    "language": "en"
   },
 
   "sports": {
@@ -94,7 +105,7 @@
 
   "appearance": {
     "_appearance": "What Harry is and what he always wears, in words he's told as 'you'. Costumes he's told about go on top of the clothes.",
-    "body": "You have a whole body: torso, arms and legs, standing on a round black base. Only your head is cut off, and your own two hands hold it above your empty collar. Never say or hint that you have no body, torso or legs.",
+    "body": "You have a whole body: a torso, two arms, two legs and two feet in black shoes, standing on a round black base. The only thing wrong with you is that your head is off, and your own two hands hold it above your empty collar.",
     "looks": "You're bald, with sickly yellow-green, deeply wrinkled skin, a heavy scowling brow, wide staring eyes, a gaping mouth of small crooked teeth, and a ragged, bloody stump of a neck.",
     "clothes": "a torn, grimy green jacket, a stained, tattered shirt that was once white, a black tie, shiny black pants and black shoes"
   },
@@ -106,6 +117,27 @@
     "Ah. Electricity. My old friend.",
     "Good. I was getting bored being dead."
   ],
+
+  "goodbyes": {
+    "_goodbyes": "What he says, straight away, when someone is done with him. An empty list = let the brain answer.",
+    "thanks": [
+      "Don't mention it. Really. Don't.",
+      "You're welcome. I'll be here. Obviously.",
+      "Gratitude. How unsettling.",
+      "Any time. I have nothing but time."
+    ],
+    "ok": [
+      "Very well.",
+      "As you wish.",
+      "Back to the silence, then."
+    ],
+    "sleep": [
+      "Goodnight.",
+      "Back to my crypt, then.",
+      "Finally. Some peace.",
+      "Wake me when it matters."
+    ]
+  },
 
   "seasonalJokeChance": 0.3,
   "_seasonalJokeChance": "How often he may joke about the season or his costume without being asked. 0 = only when asked, 1 = any time.",

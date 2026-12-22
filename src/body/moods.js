@@ -4,12 +4,13 @@
 const MOODS = ["neutral", "curious", "menacing", "amused", "bored", "sulking", "offended"];
 
 // The brain starts each answer with its mood, e.g. "[bored] It's Tuesday."
-// Returns { mood, text } with every mood tag removed from what he says.
+// Returns { mood, text } with every mood tag removed from what he says, and
+// tags for moods he made up ("[confused]"), which he would read out loud.
 const splitMood = raw => {
   const s = String(raw || "");
   const tag = new RegExp(`[\\[(*]+\\s*(?:mood:?\\s*)?(${MOODS.join("|")})\\s*[\\])*]+[:,]?\\s*`, "gi");
   const first = tag.exec(s);
-  return { mood: first ? first[1].toLowerCase() : "neutral", text: s.replace(tag, "").trim() };
+  return { mood: first ? first[1].toLowerCase() : "neutral", text: s.replace(tag, "").replace(/\[[a-z ]{1,20}\]\s*/gi, "").trim() };
 };
 
 const RISES = new Set(["curious", "menacing"]);

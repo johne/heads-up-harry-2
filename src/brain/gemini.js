@@ -11,11 +11,32 @@ const version = name => {
   return m ? [Number(m[1]), Number(m[2] || 0)] : [0, 0];
 };
 
+// Too busy, or over the free limit: worth another try in a moment.
+const BUSY = [429, 500, 502, 503, 504];
+const RETRY_MS = 2000;
+
+// Tools that only look something up can safely run again; the others (timers,
+// plugs, volume...) must not be done twice when an answer has to be retried.
+const LOOKUP = /^(get|list|look_up)_/;
+
+// Why Gemini couldn't answer: "busy", "limit", "key", "slow", "offline" or "unknown".
+const failure = err => {
+  const status = Number(err.status || err.code);
+  const message = `${err.message || ""} ${(err.cause && err.cause.code) || ""}`;
+  if (status === 429) return "limit";
+  if (BUSY.includes(status)) return "busy";
+  if ([401, 403].includes(status) || /api key/i.test(message)) return "key";
+  if (/abort|timeout|timed out/i.test(`${err.name} ${message}`)) return "slow";
+  if (/fetch failed|ENOTFOUND|EAI_AGAIN|ECONN|ENETUNREACH|EHOSTUNREACH|network/i.test(message)) return "offline";
+  return "unknown";
+};
+
 class Gemini {
   constructor(config, apiKey) {
     this.config = config;
     this.ai = new GoogleGenAI({ apiKey });
     this.models = null;
+    this.retryMs = RETRY_MS;
   }
 
   // Resolves "auto:<pattern>" entries to real model names using the model
@@ -55,24 +76,46 @@ class Gemini {
   }
 
   // history: [{ role: "user"|"model", text }]
+  // If it fails, the error's "acted" says whether something was already done.
   async ask({ system, history, text, tools, onTool }) {
-    const models = await this.resolveModels();
+    const ran = []; // things already done: { name, result }
     let lastErr;
-    for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) {
+        log("gemini", "busy: trying again");
+        await new Promise(resolve => setTimeout(resolve, this.retryMs));
+      }
+      let busy = false;
+      let models = [];
       try {
-        return await this._ask(model, { system, history, text, tools, onTool });
+        models = await this.resolveModels();
       } catch (err) {
         lastErr = err;
-        const status = err.status || err.code;
-        log("gemini", `${model} failed (${status || ""}): ${String(err.message).slice(0, 200)}`);
-        // Rate limit / overloaded / unknown model: try the next model.
-        if (![429, 404, 500, 503].includes(Number(status))) break;
+        busy = BUSY.includes(Number(err.status || err.code));
       }
+      for (const model of models) {
+        try {
+          return await this._ask(model, { system, history, text, tools, onTool, ran });
+        } catch (err) {
+          lastErr = err;
+          const status = err.status || err.code;
+          log("gemini", `${model} failed (${status || ""}): ${String(err.message).slice(0, 200)}`);
+          // Rate limit / overloaded / unknown model: try the next model.
+          if (BUSY.includes(Number(status))) busy = true;
+          else if (Number(status) !== 404) {
+            busy = false;
+            break;
+          }
+        }
+      }
+      if (!busy) break;
     }
+    lastErr.acted = ran.length > 0;
     throw lastErr;
   }
 
-  async _ask(model, { system, history, text, tools, onTool }) {
+  async _ask(model, { system, history, text, tools, onTool, ran = [] }) {
+    const done = ran.slice(); // by an earlier try at this same question
     const contents = [
       ...history.map(h => ({ role: h.role, parts: [{ text: h.text }] })),
       { role: "user", parts: [{ text }] }
@@ -106,7 +149,13 @@ class Gemini {
         log("gemini", `tool ${call.name}`, call.args);
         used.push(call.name);
         if (onTool) onTool(call.name);
-        const result = await runTool(tools, call.name, call.args);
+        const before = done.findIndex(d => d.name === call.name);
+        let result;
+        if (before >= 0) result = done.splice(before, 1)[0].result;
+        else {
+          result = await runTool(tools, call.name, call.args);
+          if (!LOOKUP.test(call.name) && !(result && result.error)) ran.push({ name: call.name, result });
+        }
         parts.push({ functionResponse: { id: call.id, name: call.name, response: { output: result } } });
       }
       contents.push({ role: "user", parts });
@@ -116,3 +165,4 @@ class Gemini {
 }
 
 module.exports = Gemini;
+module.exports.failure = failure;

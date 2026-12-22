@@ -30,7 +30,8 @@ fetch_file() { # $1 = url, $2 = file name
 case "${1:-core}" in
   core)
     fetch_tar kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2 sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01
-    fetch_tar asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2 sherpa-onnx-moonshine-tiny-en-int8
+    # listen.model in config.json
+    fetch_tar asr-models/sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2 sherpa-onnx-moonshine-base-en-quantized-2026-02-27
     fetch_file $REL/asr-models/silero_vad.onnx silero_vad.onnx
     # Harry's voice: Obadiah, one of the four SEMAINE characters (Spike is too).
     fetch_tar tts-models/vits-piper-en_GB-semaine-medium.tar.bz2 vits-piper-en_GB-semaine-medium

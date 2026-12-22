@@ -9,12 +9,13 @@ const Voice = require("./speech/voice");
 const Brain = require("./brain");
 const Reminders = require("./reminders");
 const { makeTools, runMissedActions } = require("./tools");
-const { createKeywordSpotter, createRecognizer, createVad, createTts } = require("./speech/engine");
+const { createKeywordSpotter, createRecognizer, createVad, createTts, sherpa } = require("./speech/engine");
 const { sleep } = require("./util");
 const { log } = require("./log");
 const { startControl } = require("./control");
 const { pose, isQuiet } = require("./body/moods");
 const { pickGreeting } = require("./season");
+const { goodbye } = require("./goodbye");
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -22,6 +23,10 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 // follow-up.
 const isQuickAnswer = answer =>
   Boolean(answer && answer.tools && answer.tools.length) && !/\?["')\s]*$/.test(answer.text || "");
+
+// After weather or scores people often ask more ("what about tomorrow?"), so
+// those keep the follow-up window; other quick tasks don't.
+const isDone = (answer, followUpTools = []) => isQuickAnswer(answer) && !answer.tools.some(t => followUpTools.includes(t));
 
 class Assistant {
   constructor(config) {
@@ -88,14 +93,15 @@ class Assistant {
     this.reminders.start();
     this.mic = new Mic(cfg.audio, cfg.isPi);
     this.mic.on("samples", s => this.ears.feed(s));
-    this.ears.on("wake", (keyword, { request } = {}) => this.conversation(request).catch(err => this.recover(err)));
+    this.ears.on("wake", (keyword, { request, early } = {}) => this.conversation(request, { early }).catch(err => this.recover(err)));
     this.mic.start();
     this.ears.waitForWakeWord();
     if (this.pendingReminders.length) this.onReminder(this.pendingReminders.shift());
     // Command channel for tools/tell.js (say / ask from a terminal or ssh).
     this.control = startControl(path.join(cfg.dataDir, "harry.sock"), {
       say: text => this.remoteSay(text),
-      ask: text => this.remoteAsk(text)
+      ask: text => this.remoteAsk(text),
+      missed: () => this.saveLastHeard()
     });
     log("harry", `listening for ${cfg.wake.phrases.join(" / ")} (${Date.now() - t0} ms after start)`);
   }
@@ -122,14 +128,17 @@ class Assistant {
 
   // request: text already heard with the wake word ("Hey Harry, what time is
   // it?" caught by the backup listener), answered without listening again.
-  async conversation(request = "", { onAnswer } = {}) {
+  // early: he noticed the wake word while they may still be talking.
+  async conversation(request = "", { onAnswer, early } = {}) {
     this.busy = true;
     this.sleepRequested = false;
     const { followUpSeconds } = this.config.brain;
     this.body.light("listening");
-    this.body.blinkEyes(400); // brief: the motor is next to the microphone
+    // The eye motor is next to the microphone, so not while they're talking.
+    if (!early) this.body.blinkEyes(400);
     let timeoutMs = this.config.listen.noSpeechTimeoutMs;
     let turn = 0;
+    let answered = false; // his last answer didn't ask them anything
 
     for (;;) {
       // The first request may start right after "hey harry", so include the
@@ -137,6 +146,16 @@ class Assistant {
       const text = turn === 0 && request ? request : await this.hear(timeoutMs, turn === 0);
       turn++;
       if (!text) break; // nobody said anything: go back to sleep
+
+      // "Thanks, Harry", "go to sleep": done, no need to ask the brain.
+      const lines = (this.config.goodbyes || {})[goodbye(text, { answered })];
+      if (lines && lines.length) {
+        const line = pick(lines);
+        log("harry", `they're done ("${text}")`);
+        if (onAnswer) onAnswer(line);
+        await this.say(line);
+        break;
+      }
 
       this.body.light("thinking");
       this.body.eyes(true);
@@ -147,11 +166,12 @@ class Assistant {
         onAnswer = null;
       }
       await this.say(answer.text);
+      answered = !/\?["')\s]*$/.test(answer.text);
 
       if (this.sleepRequested || !followUpSeconds) break;
-      // Quick tasks (time, weather, timers, plugs...) are done in one go: no
-      // follow-up window, unless Harry asked something back.
-      if (isQuickAnswer(answer)) break;
+      // Quick tasks (time, timers, plugs...) are done in one go: no follow-up
+      // window, unless Harry asked something back.
+      if (isDone(answer, this.config.brain.followUpTools)) break;
       // Follow-up window: keep listening (lights on) without the wake word.
       this.body.light("listening");
       timeoutMs = followUpSeconds * 1000;
@@ -307,6 +327,16 @@ class Assistant {
     );
   }
 
+  // From tools/tell.js: he ignored someone. Save what his mic heard lately, to
+  // find out why. It stays on the Pi; only the last one is kept.
+  saveLastHeard() {
+    const samples = this.ears.lastHeard();
+    const file = path.join(this.config.dataDir, "missed.wav");
+    sherpa.writeWave(file, { samples, sampleRate: 16000 });
+    const state = this.busy ? "busy" : this.ears.muted ? "muted" : this.ears.mode === "wake" ? "waiting for hey Harry" : this.ears.mode;
+    return { text: `saved ${Math.round(samples.length / 16000)} s to ${file}; he was ${state}` };
+  }
+
   // From tools/tell.js: as if someone said "Hey Harry, <text>". Resolves with
   // his answer as soon as he starts saying it.
   remoteAsk(text) {
@@ -344,3 +374,4 @@ class Assistant {
 
 module.exports = Assistant;
 module.exports.isQuickAnswer = isQuickAnswer;
+module.exports.isDone = isDone;

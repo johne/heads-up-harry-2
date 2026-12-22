@@ -6,7 +6,6 @@ const sherpa = require("sherpa-onnx-node");
 const { keywordsBuffer } = require("../wake/keywords");
 
 const KWS_DIR = "models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01";
-const ASR_DIR = "models/sherpa-onnx-moonshine-tiny-en-int8";
 
 const need = file => {
   if (!fs.existsSync(file)) {
@@ -42,18 +41,24 @@ const createKeywordSpotter = config => {
   return spotter;
 };
 
-// Speech-to-text: Moonshine tiny transcribes one whole request at a time.
+// Speech-to-text: Moonshine transcribes one whole request at a time. The model
+// is listen.model in config.json; newer Moonshine downloads have two files,
+// older ones (like tiny-en-int8) four.
 const createRecognizer = config => {
-  const dir = config.resolve(ASR_DIR);
-  return sherpa.OfflineRecognizer.createAsync({
-    featConfig: { sampleRate: 16000, featureDim: 80 },
-    modelConfig: {
-      moonshine: {
+  const dir = config.resolve(path.join("models", config.listen.model));
+  const merged = path.join(dir, "decoder_model_merged.ort");
+  const moonshine = fs.existsSync(merged)
+    ? { encoder: need(path.join(dir, "encoder_model.ort")), mergedDecoder: merged }
+    : {
         preprocessor: need(path.join(dir, "preprocess.onnx")),
         encoder: need(path.join(dir, "encode.int8.onnx")),
         uncachedDecoder: need(path.join(dir, "uncached_decode.int8.onnx")),
         cachedDecoder: need(path.join(dir, "cached_decode.int8.onnx"))
-      },
+      };
+  return sherpa.OfflineRecognizer.createAsync({
+    featConfig: { sampleRate: 16000, featureDim: 80 },
+    modelConfig: {
+      moonshine,
       tokens: need(path.join(dir, "tokens.txt")),
       numThreads: threads(),
       provider: "cpu",

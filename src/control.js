@@ -1,6 +1,7 @@
 // A private command channel into the running Harry, for tools/tell.js:
 //   say <text>  head up, say exactly this, head down
 //   ask <text>  like saying "Hey Harry, <text>" out loud
+//   missed      save the last 45 s his mic heard (he ignored someone)
 // It's a Unix socket file (data/harry.sock) that only the Pi user can open;
 // nothing listens on the network. Use it from another computer with ssh.
 //
@@ -30,9 +31,9 @@ const startControl = (socketPath, handlers) => {
         const { cmd, text } = JSON.parse(line);
         const handler = handlers[cmd];
         if (!handler) throw new Error(`unknown command "${cmd}" (use say or ask)`);
-        if (!String(text || "").trim()) throw new Error("nothing to say");
-        log("control", `${cmd}: "${text}"`);
-        reply = { ok: true, ...(await handler(String(text).trim())) };
+        if (cmd !== "missed" && !String(text || "").trim()) throw new Error("nothing to say");
+        log("control", text ? `${cmd}: "${text}"` : cmd);
+        reply = { ok: true, ...(await handler(String(text || "").trim())) };
       } catch (err) {
         reply = { ok: false, error: err.message };
       }

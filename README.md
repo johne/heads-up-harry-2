@@ -10,13 +10,14 @@ All Node.js, all free:
 | Part | What |
 |---|---|
 | Wake word | sherpa-onnx keyword spotter ("hey harry", no account or key) |
-| Hearing | Silero VAD + Moonshine tiny speech-to-text (on the Pi) |
+| Hearing | Silero VAD + Moonshine base speech-to-text (on the Pi) |
 | Brain | Gemini free tier (AI Studio key) with tools; offline: pattern commands + Qwen 2.5 1.5B |
 | Voice | Obadiah, a gloomy Piper voice, run with sherpa-onnx; see [Voices](#voices) for others that suit him |
 | Body | I2C board → H-bridges (eyes, mouth, head), limit switches, NeoPixels |
 | Sound | USB sound card → ground loop isolator → amp → two 3D-printed speaker boxes |
 
-He can tell the time and date, check the weather, give sports scores and
+He can tell the time and date, check the weather, look facts up on Wikipedia,
+give sports scores and
 schedules (from ESPN), set reminders and timers,
 change his volume, switch Wyze smart plugs (never his own plug, "Harry"), run scripts you list in `config.json`, and answer general
 questions from what Gemini already knows. He can't look up news or other live
@@ -125,6 +126,8 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
 
 - `location.name` (e.g. `"Denver, CO"`) for weather.
 - `sports.favorites` (e.g. `["Denver Broncos"]`), so "the game" and team names that fit more than one team mean yours.
+- `listen.model`: his speech recognizer. To compare models or mic positions on your own voice, use `tools/mic-test.js`.
+- `goodbyes`: what he says when you're done with him ("Thanks, Harry", "never mind", "go to sleep", or just "OK" after an answer).
 - `seasons`: how he feels about each time of year, and what he says when he wakes up then. Add family dates, such as birthdays, in `config.local.json`.
 - `seasonalJokeChance`: how often he may bring the season up without being asked.
 - `wyze.protected`: plugs he must never switch. Put the plug that powers him here (it's "Harry").
@@ -132,7 +135,7 @@ over it, so keep personal things there (lists are replaced, the rest is merged).
 - `wyze.groups`: one name for several plugs.
 - `scripts`: commands Harry may run, e.g.
   `"porch-lights": { "description": "turns on the porch lights", "command": "/home/pi/scripts/porch.sh", "args": [] }`
-- `brain.followUpSeconds`: how long he keeps listening after answering (0 = always need "Hey Harry").
+- `brain.followUpSeconds`: how long he keeps listening after answering (0 = always need "Hey Harry"). He skips this after quick tasks like timers and plugs, except the ones in `brain.followUpTools` (weather and scores).
 - `wake.threshold` / `wake.boost`: wake word sensitivity.
 - `voice.wordPauseMs`: small gap between words so they don't run together (60; 0 = off). Deep voice only.
 - `voice`: speaker, `lengthScale` (slower/faster), `effects` (tremolo, echo, crush); `audio.playbackRatio` (pitch: lower = deeper).
@@ -303,6 +306,8 @@ npm test                         unit tests (Mac or Pi)
 node tools/chat.js               type to Harry's brain (add --speak, --offline)
 node tools/simulate.js "what time is it" "go to sleep"   full run with fake audio, no hardware
 node tools/voice-test.js         hear the voices that suit him side by side (--effects --save)
+node tools/tell.js missed          right after he ignores you: save what his mic heard, to find out why
+node tools/mic-test.js NAME      on the Pi, with Harry stopped: read ten phrases, see what he hears through his mic
 node tools/wyze-test.js          list Wyze plugs Harry can control (on/off "name" to switch one)
 node tools/tell.js say "text"     running Harry raises his head and says exactly that
 node tools/tell.js ask "question" running Harry answers as if you'd said "Hey Harry, ..." (answer printed too)
