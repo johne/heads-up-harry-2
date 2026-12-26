@@ -304,6 +304,7 @@ test("quick answers (tool used, no question back) end the conversation", () => {
   const { isQuickAnswer } = require("../src/assistant");
   assert.equal(isQuickAnswer({ text: "It's 3:45 pm.", tools: ["get_time"] }), true);
   assert.equal(isQuickAnswer({ text: "Which lights, the porch or the holiday ones?", tools: ["list_plugs"] }), false);
+  assert.equal(isQuickAnswer({ text: "Skip it anyway? Keep your head.", tools: ["finish_cook_step"] }), false);
   assert.equal(isQuickAnswer({ text: "Uncle Fester was a ghoul.", tools: [] }), false);
   assert.equal(isQuickAnswer({ text: "Timer set.", tools: ["offline-command"] }), true);
 });

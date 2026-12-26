@@ -13,16 +13,20 @@ const { createKeywordSpotter, createRecognizer, createVad, createTts, sherpa } =
 const { sleep } = require("./util");
 const { log } = require("./log");
 const { startControl } = require("./control");
+const { startNetwork } = require("./network");
 const { pose, isQuiet } = require("./body/moods");
 const { pickGreeting } = require("./season");
 const { goodbye } = require("./goodbye");
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
-// An answer that came from a tool and doesn't end with a question needs no
-// follow-up.
+// He asked something, even if he added a remark after it ("Skip it anyway?
+// Keep your head."), so he should listen for the reply.
+const asks = text => /\?/.test(text || "");
+
+// An answer that came from a tool and doesn't ask anything needs no follow-up.
 const isQuickAnswer = answer =>
-  Boolean(answer && answer.tools && answer.tools.length) && !/\?["')\s]*$/.test(answer.text || "");
+  Boolean(answer && answer.tools && answer.tools.length) && !asks(answer.text);
 
 // After weather or scores people often ask more ("what about tomorrow?"), so
 // those keep the follow-up window; other quick tasks don't.
@@ -34,7 +38,7 @@ class Assistant {
     this.body = new Body(config);
     this.reminders = new Reminders(config.dataDir);
     this.sleepRequested = false;
-    this.tools = makeTools({ config, reminders: this.reminders, onSleep: () => (this.sleepRequested = true) });
+    this.tools = makeTools({ config, reminders: this.reminders, onSleep: () => (this.sleepRequested = true), announce: text => this.remoteSay(text) });
     this.brain = new Brain(config, this.tools);
     this.busy = false;
     this.pendingReminders = [];
@@ -103,6 +107,8 @@ class Assistant {
       ask: text => this.remoteAsk(text),
       missed: () => this.saveLastHeard()
     });
+    // The same "say", for other projects on the home network.
+    if (cfg.network && cfg.network.enabled) this.network = startNetwork(cfg.network, text => this.remoteSay(text));
     log("harry", `listening for ${cfg.wake.phrases.join(" / ")} (${Date.now() - t0} ms after start)`);
   }
 
@@ -166,7 +172,7 @@ class Assistant {
         onAnswer = null;
       }
       await this.say(answer.text);
-      answered = !/\?["')\s]*$/.test(answer.text);
+      answered = !asks(answer.text);
 
       if (this.sleepRequested || !followUpSeconds) break;
       // Quick tasks (time, timers, plugs...) are done in one go: no follow-up
@@ -361,6 +367,7 @@ class Assistant {
   async shutdown() {
     try {
       this.control && this.control.close();
+      this.network && this.network.close();
       this.mic && this.mic.stop();
       this.voice && (await this.voice.stop());
       this.reminders.stop();

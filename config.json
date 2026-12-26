@@ -58,9 +58,27 @@
     "_geminiModels": "Tried in order. 'auto:flash-lite' picks the newest model whose name contains 'flash-lite'. You can also put an exact model name here.",
     "localModel": "models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "followUpSeconds": 15,
-    "followUpTools": ["get_weather", "get_sports_scores", "look_up_wikipedia"],
+    "followUpTools": ["get_weather", "get_sports_scores", "look_up_wikipedia", "get_cook_status", "list_cooks"],
     "_followUpTools": "He goes back to sleep right after quick tasks (time, timers, plugs, volume), but keeps listening after these.",
     "maxToolRounds": 3
+  },
+
+  "network": {
+    "enabled": false,
+    "_network": "true = other projects on your home network can make him talk, over a web socket (see the README). There's no password: anyone on your Wi-Fi could. Turn it on in config.local.json.",
+    "port": 8181,
+    "maxChars": 300,
+    "maxPerMinute": 6
+  },
+
+  "cooks": {
+    "url": null,
+    "_url": "The cooking app's address, so he can read the meat probes, start a cook by name and move it to the next step, e.g. http://cooking-pi.local:3001. Put yours in config.local.json. null = off.",
+    "timeoutMs": 5000,
+    "plug": null,
+    "_plug": "The Wyze plug that powers the cooking app's Pi, if there is one. Starting a cook then switches it on and waits for the app, and he asks before switching it off during a cook.",
+    "wake": { "pollMs": 3000, "waitMs": 180000 },
+    "_wake": "How often to try the app after switching it on, and how long before giving up."
   },
 
   "wikipedia": {

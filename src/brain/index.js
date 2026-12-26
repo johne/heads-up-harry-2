@@ -41,6 +41,7 @@ class Brain {
   // used). head: "up" or "down", where his head is now. date: pretend it's
   // another day (for testing). onTool(name) is called as soon as he starts doing something.
   async ask(text, { onOffline, onTool, head, date } = {}) {
+    for (const t of this.tools) if (t.onQuestion) t.onQuestion(text);
     const rand = Math.random(); // same choice for both brains
     const request = { system: persona(this.config, { head, date, rand }), history: this.history, text, tools: this.tools };
     let answer = null;

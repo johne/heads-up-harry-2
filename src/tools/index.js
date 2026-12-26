@@ -8,11 +8,16 @@ const volume = require("./volume");
 const wyze = require("./wyze");
 const sports = require("./sports");
 const wikipedia = require("./wikipedia");
+const cooks = require("./cooks");
 const { makeOutfitTool } = require("../season");
 const { log } = require("../log");
 
-const makeTools = ({ config, reminders, onSleep, wyzeClient }) => {
-  const plugTools = wyze.makeTools(config, wyzeClient ? { client: wyzeClient } : {});
+// announce(text): head up, say exactly this (for things that finish later).
+const makeTools = ({ config, reminders, onSleep, wyzeClient, announce }) => {
+  const allPlugTools = wyze.makeTools(config, wyzeClient ? { client: wyzeClient } : {});
+  const cookTools = cooks.makeTools(config, { plugTools: allPlugTools, announce });
+  // The cook tools may bring a more careful set_plug.
+  const plugTools = allPlugTools.map(t => cookTools.find(c => c.name === t.name) || t);
   const setPlug = plugTools.find(t => t.name === "set_plug");
   const tools = [
     time,
@@ -25,6 +30,7 @@ const makeTools = ({ config, reminders, onSleep, wyzeClient }) => {
     ...volume.makeTools(config),
     config.dataDir ? makeOutfitTool(config) : null,
     ...plugTools,
+    ...cookTools.filter(t => !plugTools.includes(t)),
     {
       name: "go_to_sleep",
       description: "Stop listening and go back to sleep, when the user says goodbye, go to sleep, never mind, stop, or that's all.",
@@ -43,7 +49,7 @@ const makeTools = ({ config, reminders, onSleep, wyzeClient }) => {
 };
 
 const runAction = async (tools, reminders, r) => {
-  const result = await runTool(tools, r.action.tool, r.action.args);
+  const result = await runTool(tools, r.action.tool, r.action.args, { scheduled: true });
   if (result && result.error) {
     log("reminders", `scheduled "${r.text}" failed: ${result.error}`);
     reminders.emit("action-failed", r, result.error);
@@ -63,18 +69,19 @@ const runMissedActions = async (tools, reminders, missed, graceMin = 120, now = 
       out.skipped.push(r.text);
       continue;
     }
-    const result = await runTool(tools, r.action.tool, r.action.args);
+    const result = await runTool(tools, r.action.tool, r.action.args, { scheduled: true });
     (result && result.error ? out.failed : out.done).push(r.text);
   }
   return out;
 };
 
 // Runs a tool by name, never throwing: errors become { error } for the brain.
-const runTool = async (tools, name, args) => {
+// context: { scheduled: true } when nobody is there to answer a question.
+const runTool = async (tools, name, args, context = {}) => {
   const tool = tools.find(t => t.name === name);
   if (!tool) return { error: `unknown tool ${name}` };
   try {
-    return await tool.run(args || {});
+    return await tool.run(args || {}, context);
   } catch (err) {
     return { error: err.message };
   }

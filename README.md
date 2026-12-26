@@ -19,7 +19,8 @@ All Node.js, all free:
 He can tell the time and date, check the weather, look facts up on Wikipedia,
 give sports scores and
 schedules (from ESPN), set reminders and timers,
-change his volume, switch Wyze smart plugs (never his own plug, "Harry"), run scripts you list in `config.json`, and answer general
+change his volume, switch Wyze smart plugs (never his own plug, "Harry"), run scripts you list in `config.json`, check your meat probes, start a cook and
+move it to the next step (with a [cooking app](#cooking-app)), and answer general
 questions from what Gemini already knows. He can't look up news or other live
 information: Gemini's Google Search costs money, so it's off. Nothing leaves the Pi until he hears "Hey Harry"; then only the
 **text** of your request goes to Gemini.
@@ -298,6 +299,92 @@ scripts/upgrade-node.sh clean    after a few good days, delete the test folder a
 ```
 
 On the Mac, `.nvmrc` picks the version: run `nvm use` in this folder.
+
+## Talking to other projects
+
+On your home network, other projects can make Harry talk (over a web socket),
+and Harry can ask a cooking app about your food (over its web API). Both are off until you turn them on in `config.local.json`:
+
+```
+"network": { "enabled": true },
+"cooks": { "url": "http://cooking-pi.local:3001", "plug": "Pizza oven" }
+```
+
+### Making Harry talk
+
+Connect to `ws://harry.local:8181` and send `say`. He raises his head, says
+exactly that, and lowers it. The reply comes **after** he has said it, so it can
+take a while if he's busy talking.
+
+```
+send     {"id": 1, "cmd": "say", "text": "Time to baste the shawarma."}
+receive  {"id": 1, "ok": true}
+         {"id": 1, "ok": false, "error": "too many: at most 6 a minute"}
+```
+
+- `id` is optional and comes back unchanged.
+- At most 300 characters a message and 6 messages a minute, all senders together (`network` in `config.json`).
+- Only addresses on Harry's own network can connect, and web pages can't: connect from a server, not from a browser.
+- There's no password, so anyone on your Wi-Fi can make him talk. Don't forward the port on your router.
+
+Node 22 and newer have `WebSocket` built in:
+
+```js
+const ws = new WebSocket("ws://harry.local:8181");
+ws.onopen = () => ws.send(JSON.stringify({ cmd: "say", text: "Time to baste." }));
+ws.onmessage = e => { console.log(e.data); ws.close(); };
+ws.onerror = () => console.log("Harry is off or out of reach");
+```
+
+### Cooking app
+
+With `cooks.url` set, Harry can answer "how's the pork doing?", "start the
+pulled pork", "I've covered the pork" and "pizza oven, next step". The app
+decides what's allowed, so its own buttons and Harry follow the same rules. It
+needs these four calls (JSON, Fahrenheit):
+
+| Call | Answer |
+|---|---|
+| `GET /api/status` | `{"cook":{...},"probes":[...]}`, with `"cook":null` when nothing is cooking |
+| `GET /api/foods` | `{"foods":[{"name":"Pulled pork"}]}` |
+| `POST /api/cooks` `{"name":"Pulled pork"}` | 201 `{"cook":{...}}`, or 409 if something is already cooking |
+| `POST /api/cook/advance` `{"stepId":"c12-s2","force":false}` | 200 `{"cook":{...}}` with the new step, or `"cook":null` after the last one |
+
+```
+"cook":   {"name":"Pulled pork","startedMinutesAgo":190,
+           "step":{"id":"c12-s2","name":"Wrap in foil","waitingFor":"you"},
+           "nextStep":{"name":"Cook to 200"}}
+"probes": [{"name":"Probe 1","lowestF":166,"ambientF":241,"secondsAgo":5}]
+```
+
+- `waitingFor` is `you`, `temperature` (with `targetF`), `timer` (with `minutesLeft`) or `probes` (with `missing`, a list of names).
+- `probes` means the app has the cook but starts it only once it hears both probes. Harry says to get the food ready, and his part is done: he doesn't offer to start it anyway.
+- `cook.notify.harry` is true if the app announces the start through Harry ("Talking to other projects"). Then he doesn't announce it as well.
+- Optional, for "when will it be ready?": `cook.estimate` with `minutesLeft` for everything that's left (rests included) and `complete` (false if a later step has no estimate; he then says "no earlier than"), and on a `temperature` step `minutesLeft` (null if unknown) and `stalled`. He says "around", and gives no time while the temperature is stalled.
+- Optional, for "how's the oven?": `cook.oven` with `averageF`, `changeF`, `overMinutes` and `state` (`good`, `hot`, `cool`, `warming` or null).
+- `step.id` is never reused, not even by a later cook.
+- After 2 minutes without a reading (`secondsAgo`), Harry ignores a probe's temperatures and says it has gone quiet.
+- Every failure has a 4xx or 5xx status and `{"error":"..."}` in plain words, because he says it aloud.
+
+`advance` refuses in two cases, with 409, and changes nothing:
+
+- `"reason":"needs_confirmation"`: the step is still waiting for a temperature or timer. `error` is the question to ask, such as "It's only at 152 of 165. Skip it anyway?" It goes ahead when asked again with `force`.
+- `"reason":"step_changed"`: `stepId` isn't the current step, so a repeated request never skips two. It returns the current `cook`.
+
+While the meat rests outside the oven, `probes` can be empty; he doesn't call
+that a problem.
+
+**Switching the app's Pi on.** If a Wyze plug powers it, put the plug's name in
+`cooks.plug`, next to `url`. "Start the pulled pork" then switches the plug on,
+keeps trying the app for up to 3 minutes, gives it the cook and says to get the
+food ready. The app has to start by itself when its Pi gets power. You can keep talking to Harry
+meanwhile, or say "cancel that cook". Asking about the food never switches it
+on, and he asks before switching it off during a cook, or when the app doesn't answer
+and he can't tell (scheduled switch-offs are refused then, and he says so).
+
+Harry's own part is understanding people. He looks at the current step before
+finishing it, checks that what was said fits it ("the foil's on" doesn't finish
+"Check it's tender"), and sends `force` only after asking and hearing a yes.
 
 ## Handy commands
 
